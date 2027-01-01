@@ -254,6 +254,71 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         font-size: 14px;
       }
     }
+    /* 趨勢線圖畫布（支援手機直立與 11 吋平板橫放觸控查價） */
+    .trend-chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 310px;
+      min-width: 0;
+      touch-action: pan-y;
+    }
+    @media (min-width: 640px) {
+      .trend-chart-wrap {
+        height: 360px;
+      }
+    }
+    @media (min-width: 1024px) {
+      .trend-chart-wrap {
+        height: 430px;
+      }
+    }
+    .main-nav-tab {
+      min-height: 42px;
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .main-nav-tab-active {
+      background-color: #38bdf8;
+      color: #0b1220;
+      border-color: #38bdf8;
+      font-weight: 700;
+    }
+    .main-nav-tab-inactive {
+      background-color: #1b2024;
+      color: #bdc8d1;
+      border-color: #3e484f;
+    }
+    .main-nav-tab-inactive:hover {
+      background-color: #252b2e;
+      color: #dee3e8;
+      border-color: #6e7980;
+    }
+    .period-btn {
+      min-height: 36px;
+      white-space: nowrap;
+      transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+    .period-btn-active {
+      background-color: #38bdf8;
+      color: #0b1220;
+      border-color: #38bdf8;
+      font-weight: 700;
+    }
+    .period-btn-inactive {
+      background-color: #171c20;
+      color: #bdc8d1;
+      border-color: #3e484f;
+    }
+    .period-btn-inactive:hover {
+      background-color: #252b2e;
+      color: #dee3e8;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
     /* 優雅細捲軸（橫向滑動表格用） */
     .table-scroll::-webkit-scrollbar {
       height: 6px;
@@ -285,7 +350,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
 
         <!-- Date Selector & Sync Action -->
-        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-gutter-sm md:gap-gutter-md shrink-0 w-full xl:w-auto">
+        <div id="today-header-controls" class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-gutter-sm md:gap-gutter-md shrink-0 w-full xl:w-auto">
           <div class="inline-flex items-center justify-between sm:justify-start gap-gutter-xs bg-dark-surface-container border border-dark-outline-variant rounded p-gutter-xs w-full sm:w-auto">
             <button id="prev-date-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="前一交易日" class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-dark-surface-container-high text-dark-on-surface transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-highest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary disabled:opacity-40 disabled:pointer-events-none shrink-0">
               <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chevron_left</span>
@@ -325,8 +390,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </button>
       </div>
 
-      <!-- Main Dashboard Content -->
-      <main class="flex flex-col gap-gutter-lg md:gap-section min-w-0 w-full">
+      <!-- Main Page Navigation Tabs -->
+      <nav aria-label="主功能分頁切換" class="grid grid-cols-2 sm:inline-flex sm:self-start gap-gutter-sm bg-dark-surface-container-low border border-dark-outline-variant rounded-lg p-1.5 w-full sm:w-auto">
+        <button id="main-tab-today" type="button" role="tab" aria-selected="true" aria-controls="today-view" class="main-nav-tab main-nav-tab-active inline-flex items-center justify-center gap-1.5 rounded-md border px-3 sm:px-5 py-2 font-label text-label-sm sm:text-label-lg cursor-pointer">
+          <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">dashboard</span>
+          <span>今日盤後總結</span>
+        </button>
+        <button id="main-tab-trends" type="button" role="tab" aria-selected="false" aria-controls="trends-view" class="main-nav-tab main-nav-tab-inactive inline-flex items-center justify-center gap-1.5 rounded-md border px-3 sm:px-5 py-2 font-label text-label-sm sm:text-label-lg cursor-pointer">
+          <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">show_chart</span>
+          <span>指數歷年趨勢與比較</span>
+        </button>
+      </nav>
+
+      <!-- Main Dashboard Content (Tab 1: Today's Summary) -->
+      <main id="today-view" class="flex flex-col gap-gutter-lg md:gap-section min-w-0 w-full">
 
         <!-- 2. Row 1: Key Market Metrics (4 Summary Cards) -->
         <section aria-label="關鍵市場指標 Key Market Metrics">
@@ -973,6 +1050,219 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       </main>
 
+      <!-- Tab 2: Global & TW Indices 10Y Trend Chart & Comparison Ratings -->
+      <main id="trends-view" hidden class="flex flex-col gap-gutter-lg md:gap-section min-w-0 w-full">
+
+        <!-- Trend Load Status Banner -->
+        <div id="trend-status-banner" hidden role="status" class="bg-dark-surface-container-high border border-dark-outline-variant rounded-md px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-dark-tertiary text-title-md shrink-0" aria-hidden="true">info</span>
+            <span id="trend-status-text" class="font-body text-body-md text-dark-on-surface"></span>
+          </div>
+          <button id="trend-retry-btn" type="button" class="shrink-0 inline-flex items-center gap-1 rounded-sm bg-dark-surface-container border border-dark-outline-variant px-3 py-1.5 font-label text-label-sm text-dark-primary hover:bg-dark-surface-container-highest">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">refresh</span>
+            <span>重新載入</span>
+          </button>
+        </div>
+
+        <!-- Control Panel Card -->
+        <section aria-label="趨勢線圖控制面板" class="bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-md min-w-0">
+          <!-- Row 1: View Mode Toggle + Updated Meta -->
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-sm pb-gutter-sm border-b border-dark-outline-variant">
+            <div class="grid grid-cols-1 sm:grid-cols-2 sm:inline-flex gap-1.5 bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-1 w-full lg:w-auto" role="tablist" aria-label="線圖檢視模式">
+              <button id="trend-mode-single" type="button" role="tab" aria-selected="true" class="tab-btn-active inline-flex items-center justify-center gap-1.5 rounded-sm px-3 py-2 font-label text-label-sm sm:text-label-lg cursor-pointer">
+                <span class="material-symbols-outlined text-body-md shrink-0" aria-hidden="true">candlestick_chart</span>
+                <span>模式 A：單一指數走勢與均線</span>
+              </button>
+              <button id="trend-mode-compare" type="button" role="tab" aria-selected="false" class="tab-btn-inactive inline-flex items-center justify-center gap-1.5 rounded-sm px-3 py-2 font-label text-label-sm sm:text-label-lg cursor-pointer">
+                <span class="material-symbols-outlined text-body-md shrink-0" aria-hidden="true">stacked_line_chart</span>
+                <span>模式 B：多指數歸一化比較 (%)</span>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm text-label-sm font-label text-dark-on-surface-variant">
+              <span id="trend-meta-range" class="inline-flex items-center gap-1 bg-dark-surface-container-high border border-dark-outline-variant rounded-full px-2.5 py-1 tabular-nums">
+                <span class="material-symbols-outlined text-body-md text-dark-primary" aria-hidden="true">date_range</span>
+                <span>區間載入中…</span>
+              </span>
+              <span id="trend-meta-updated" class="tabular-nums text-dark-outline">更新：—</span>
+            </div>
+          </div>
+
+          <!-- Row 2: Timeframe Selector -->
+          <div class="flex flex-col sm:flex-row sm:items-center gap-gutter-sm">
+            <span class="font-label text-label-sm text-dark-on-surface-variant shrink-0">時間週期：</span>
+            <div id="trend-period-group" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap" role="group" aria-label="時間週期切換">
+              <button type="button" data-period="1M" class="period-btn period-btn-inactive rounded-md border px-3 py-1.5 font-mono text-label-sm cursor-pointer">1M<span class="hidden md:inline font-label ml-1">近1月</span></button>
+              <button type="button" data-period="3M" class="period-btn period-btn-inactive rounded-md border px-3 py-1.5 font-mono text-label-sm cursor-pointer">3M<span class="hidden md:inline font-label ml-1">近3月</span></button>
+              <button type="button" data-period="6M" class="period-btn period-btn-inactive rounded-md border px-3 py-1.5 font-mono text-label-sm cursor-pointer">6M<span class="hidden md:inline font-label ml-1">近6月</span></button>
+              <button type="button" data-period="YTD" class="period-btn period-btn-inactive rounded-md border px-3 py-1.5 font-mono text-label-sm cursor-pointer">YTD<span class="hidden md:inline font-label ml-1">今年以來</span></button>
+              <button type="button" data-period="1Y" class="period-btn period-btn-active rounded-md border px-3 py-1.5 font-mono text-label-sm cursor-pointer">1Y<span class="hidden md:inline font-label ml-1">近1年</span></button>
+              <button type="button" data-period="3Y" class="period-btn period-btn-inactive rounded-md border px-3 py-1.5 font-mono text-label-sm cursor-pointer">3Y<span class="hidden md:inline font-label ml-1">近3年</span></button>
+              <button type="button" data-period="ALL" class="period-btn period-btn-inactive rounded-md border px-3 py-1.5 font-mono text-label-sm cursor-pointer">ALL<span class="hidden md:inline font-label ml-1">歷年全部</span></button>
+            </div>
+          </div>
+
+          <!-- Row 3A: Single Index Controls -->
+          <div id="trend-single-controls" class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm w-full sm:w-auto">
+                <label for="trend-single-select" class="font-label text-label-sm text-dark-on-surface-variant shrink-0">選擇指數：</label>
+                <select id="trend-single-select" class="flex-1 sm:w-64 rounded-md bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-body text-body-md px-3 py-2 focus:border-dark-primary focus:ring-0 cursor-pointer">
+                </select>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="toggle-ma20-btn" type="button" aria-pressed="true" class="inline-flex items-center gap-1.5 rounded-full border border-amber-400/60 bg-amber-500/15 text-amber-200 px-3 py-1 font-label text-label-sm cursor-pointer">
+                  <span class="w-2.5 h-0.5 rounded-full bg-amber-400 inline-block"></span>
+                  <span>MA20 月線</span>
+                </button>
+                <button id="toggle-ma60-btn" type="button" aria-pressed="true" class="inline-flex items-center gap-1.5 rounded-full border border-violet-400/60 bg-violet-500/15 text-violet-200 px-3 py-1 font-label text-label-sm cursor-pointer">
+                  <span class="w-2.5 h-0.5 rounded-full bg-violet-400 inline-block"></span>
+                  <span>MA60 季線</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Single Index KPI Strip -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm md:gap-gutter-md">
+              <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-3">
+                <p class="font-label text-label-sm text-dark-on-surface-variant">最新收盤價</p>
+                <p id="trend-kpi-close" class="font-mono text-mono-md text-dark-on-surface tabular-nums mt-0.5">—</p>
+                <p id="trend-kpi-date" class="font-label text-label-sm text-dark-outline tabular-nums mt-0.5">—</p>
+              </div>
+              <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-3">
+                <p class="font-label text-label-sm text-dark-on-surface-variant">區間漲跌幅</p>
+                <p id="trend-kpi-return" class="font-mono text-mono-md text-dark-on-surface tabular-nums mt-0.5">—</p>
+                <p id="trend-kpi-pts" class="font-label text-label-sm text-dark-outline tabular-nums mt-0.5">—</p>
+              </div>
+              <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-3">
+                <p class="font-label text-label-sm text-dark-on-surface-variant">最大回檔 / 距高點</p>
+                <p id="trend-kpi-mdd" class="font-mono text-mono-md text-market-down tabular-nums mt-0.5">—</p>
+                <p id="trend-kpi-fromhigh" class="font-label text-label-sm text-dark-outline tabular-nums mt-0.5">距高點：—</p>
+              </div>
+              <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-3 flex flex-col justify-between">
+                <p class="font-label text-label-sm text-dark-on-surface-variant">均線多空評級</p>
+                <div class="mt-1">
+                  <span id="trend-kpi-badge" class="inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-label-sm bg-dark-surface-container-high text-dark-on-surface-variant">—</span>
+                </div>
+                <p id="trend-kpi-ma-summary" class="font-label text-label-sm text-dark-outline tabular-nums mt-0.5">MA20 / MA60：—</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 3B: Multi-Index Comparison Chips -->
+          <div id="trend-compare-controls" hidden class="flex flex-col gap-gutter-sm">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <span id="trend-compare-hint" class="font-label text-label-sm text-dark-on-surface-variant">
+                自由勾選 2～6 檔指數比較（已選 5 / 6 檔 · 以區間首日收盤價 = 0% 基準）
+              </span>
+              <button id="trend-compare-reset-btn" type="button" class="inline-flex items-center gap-1 rounded-sm bg-dark-surface-container-high border border-dark-outline-variant px-2.5 py-1 font-label text-label-sm text-dark-on-surface hover:bg-dark-surface-container-highest cursor-pointer">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">restart_alt</span>
+                <span>重設預設 5 檔</span>
+              </button>
+            </div>
+            <div id="trend-compare-chips" class="flex flex-wrap gap-2" role="group" aria-label="比較指數勾選">
+            </div>
+          </div>
+        </section>
+
+        <!-- Main Trend Chart Card -->
+        <section aria-label="指數歷年趨勢互動線圖" class="bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-md min-w-0">
+          <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-xs pb-gutter-sm border-b border-dark-outline-variant">
+            <div class="min-w-0">
+              <h2 id="trend-chart-title" class="font-title text-title-md md:text-title-lg text-dark-on-surface">台灣加權指數 走勢與均線</h2>
+              <p id="trend-chart-subtitle" class="font-body text-label-sm text-dark-on-surface-variant mt-0.5 tabular-nums">觸控左右滑動或滑鼠移動可精準十字查價</p>
+            </div>
+            <span id="trend-chart-period-badge" class="self-start sm:self-center shrink-0 rounded-full bg-dark-surface-container-high border border-dark-outline-variant px-2.5 py-0.5 font-mono text-label-sm text-dark-primary tabular-nums">1Y</span>
+          </header>
+
+          <div class="trend-chart-wrap">
+            <canvas id="trend-main-chart" role="img" aria-label="全球與台股指數趨勢互動折線圖"></canvas>
+            <div id="trend-chart-loading" class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-dark-surface-container/90 rounded-md text-dark-on-surface-variant">
+              <span class="material-symbols-outlined text-headline-md text-dark-primary animate-pulse" aria-hidden="true">query_stats</span>
+              <span class="font-body text-body-md">正在載入 8 檔核心指數近 10 年歷史日線…</span>
+            </div>
+          </div>
+
+          <footer class="pt-gutter-sm border-t border-dark-outline-variant flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-xs font-label text-label-sm text-dark-outline">
+            <span id="trend-chart-footnote">資料來源：Yahoo Finance（^TWII/^GSPC/^IXIC/^SOX/^KS11/^N225）、FinMind TPEx（^TWOII）、騰訊財經公開 K 線（000300.SS）</span>
+            <span class="shrink-0 tabular-nums">手勢：左右滑查價｜上下滑捲頁</span>
+          </footer>
+        </section>
+
+        <!-- Strength Ranking Leaderboard -->
+        <section aria-label="8 大核心指數強弱評級排行榜" class="bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-md min-w-0">
+          <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-xs pb-gutter-sm border-b border-dark-outline-variant">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-dark-primary text-title-lg" aria-hidden="true">leaderboard</span>
+              <div>
+                <h2 class="font-title text-title-md md:text-title-lg text-dark-on-surface">8 大核心指數強弱評級排行榜</h2>
+                <p id="trend-rank-subtitle" class="font-body text-label-sm text-dark-on-surface-variant mt-0.5">依據所選週期自動排序；點擊任一指數可立即切換檢視單一走勢與均線</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 self-start sm:self-center">
+              <span class="font-label text-label-sm text-dark-outline sm:hidden">排序：</span>
+              <select id="trend-mobile-sort" aria-label="手機版排行排序依據" class="sm:hidden rounded-md bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-label text-label-sm px-2.5 py-1.5">
+                <option value="return_pct">區間漲跌幅</option>
+                <option value="max_dd">最大回檔</option>
+                <option value="from_high">距區間高點</option>
+                <option value="rating_score">均線評級</option>
+              </select>
+            </div>
+          </header>
+
+          <!-- Tablet / Desktop Full Table -->
+          <div class="hidden sm:block w-full overflow-x-auto table-scroll">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-dark-outline-variant font-label text-label-sm text-dark-on-surface-variant">
+                  <th class="py-2.5 px-3 w-12 text-center">#</th>
+                  <th class="py-2.5 px-3">指數名稱</th>
+                  <th class="py-2.5 px-3 text-right">最新收盤</th>
+                  <th class="py-2.5 px-3 text-right">
+                    <button type="button" data-sort="return_pct" class="rank-sort-btn inline-flex items-center justify-end gap-0.5 hover:text-dark-primary cursor-pointer font-semibold text-dark-primary">
+                      <span>區間漲跌幅</span>
+                      <span class="rank-sort-icon material-symbols-outlined text-body-md" aria-hidden="true">arrow_drop_down</span>
+                    </button>
+                  </th>
+                  <th class="py-2.5 px-3 text-right">
+                    <button type="button" data-sort="max_dd" class="rank-sort-btn inline-flex items-center justify-end gap-0.5 hover:text-dark-primary cursor-pointer">
+                      <span>最大回檔</span>
+                      <span class="rank-sort-icon material-symbols-outlined text-body-md opacity-30" aria-hidden="true">unfold_more</span>
+                    </button>
+                  </th>
+                  <th class="py-2.5 px-3 text-right">
+                    <button type="button" data-sort="from_high" class="rank-sort-btn inline-flex items-center justify-end gap-0.5 hover:text-dark-primary cursor-pointer">
+                      <span>距區間高點</span>
+                      <span class="rank-sort-icon material-symbols-outlined text-body-md opacity-30" aria-hidden="true">unfold_more</span>
+                    </button>
+                  </th>
+                  <th class="py-2.5 px-3 text-center">
+                    <button type="button" data-sort="rating_score" class="rank-sort-btn inline-flex items-center justify-center gap-0.5 hover:text-dark-primary cursor-pointer">
+                      <span>均線多空評級</span>
+                      <span class="rank-sort-icon material-symbols-outlined text-body-md opacity-30" aria-hidden="true">unfold_more</span>
+                    </button>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="trend-rank-table-body" class="divide-y divide-dark-outline-variant/70 font-body text-body-md">
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Card Leaderboard (Zero Horizontal Overflow on 390px) -->
+          <div id="trend-rank-mobile-list" class="flex flex-col gap-2 sm:hidden"></div>
+
+          <!-- Methodology Note -->
+          <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-3 font-body text-label-sm text-dark-on-surface-variant flex flex-col gap-1">
+            <p class="font-semibold text-dark-on-surface">計算口徑透明說明（僅供公開市場統計參考）</p>
+            <p>• <strong>區間最大回檔（Max Drawdown）</strong>：取所選週期收盤價序列中，任一高點至其後續最低收盤價之最大跌幅百分比；<strong>距區間高點</strong>：最新收盤價相較區間最高收盤價之回落幅度。</p>
+            <p>• <strong>均線多空評級</strong>：依最新收盤價與完整歷史算出的 MA20（月線）、MA60（季線）排列與斜率判定——<span class="text-rose-300">強勢多頭</span>（收盤&gt;MA20&gt;MA60 且月線上揚）、<span class="text-red-300">偏多續強</span>（收盤同時高於兩均線）、<span class="text-amber-300">多頭整理</span>（季線之上震盪跌破月線）、<span class="text-sky-300">空頭反彈</span>（站上月線但仍在季線下）、<span class="text-slate-300">弱勢整理</span>（月季線交錯偏弱）、<span class="text-emerald-300">弱勢破線</span>（收盤&lt;MA20&lt;MA60 空頭排列）。</p>
+          </div>
+        </section>
+
+      </main>
+
       <!-- PWA & Data Footer -->
       <footer class="pt-gutter-md border-t border-dark-outline-variant flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-xs font-label text-label-sm text-dark-outline">
         <div class="flex items-center gap-gutter-sm flex-wrap">
@@ -981,7 +1271,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span id="network-status-text">連線正常</span>
           </span>
           <span>·</span>
-          <span>台股盤後戰情 v3.0 PWA</span>
+          <span>台股盤後戰情 v3.1 PWA</span>
         </div>
         <span>100% 公開市場統計資訊 · 不含個股推薦或自動下單功能</span>
       </footer>
@@ -2490,6 +2780,1101 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       }
 
+      // ======================================================================
+      // 全球與台股 8 大核心指數歷年趨勢線圖與比較評級模組 (v3.1)
+      // ======================================================================
+      var mainTabTodayBtn = document.getElementById("main-tab-today");
+      var mainTabTrendsBtn = document.getElementById("main-tab-trends");
+      var todayViewEl = document.getElementById("today-view");
+      var trendsViewEl = document.getElementById("trends-view");
+      var todayHeaderControlsEl = document.getElementById("today-header-controls");
+      var dataModeBannerEl = document.getElementById("data-mode-banner");
+
+      var trendStatusBanner = document.getElementById("trend-status-banner");
+      var trendStatusText = document.getElementById("trend-status-text");
+      var trendRetryBtn = document.getElementById("trend-retry-btn");
+      var trendModeSingleBtn = document.getElementById("trend-mode-single");
+      var trendModeCompareBtn = document.getElementById("trend-mode-compare");
+      var trendMetaRange = document.getElementById("trend-meta-range");
+      var trendMetaUpdated = document.getElementById("trend-meta-updated");
+      var trendPeriodGroup = document.getElementById("trend-period-group");
+      var trendSingleControls = document.getElementById("trend-single-controls");
+      var trendCompareControls = document.getElementById("trend-compare-controls");
+      var trendSingleSelect = document.getElementById("trend-single-select");
+      var toggleMa20Btn = document.getElementById("toggle-ma20-btn");
+      var toggleMa60Btn = document.getElementById("toggle-ma60-btn");
+      var trendCompareChips = document.getElementById("trend-compare-chips");
+      var trendCompareHint = document.getElementById("trend-compare-hint");
+      var trendCompareResetBtn = document.getElementById("trend-compare-reset-btn");
+      var trendChartTitle = document.getElementById("trend-chart-title");
+      var trendChartSubtitle = document.getElementById("trend-chart-subtitle");
+      var trendChartPeriodBadge = document.getElementById("trend-chart-period-badge");
+      var trendChartLoading = document.getElementById("trend-chart-loading");
+      var trendChartFootnote = document.getElementById("trend-chart-footnote");
+      var trendRankSubtitle = document.getElementById("trend-rank-subtitle");
+      var trendRankTableBody = document.getElementById("trend-rank-table-body");
+      var trendRankMobileList = document.getElementById("trend-rank-mobile-list");
+      var trendMobileSort = document.getElementById("trend-mobile-sort");
+
+      var DEFAULT_COMPARE_SYMBOLS = ["^TWII", "^TWOII", "^GSPC", "^SOX", "^KS11"];
+      var PERIOD_LABEL_MAP = {
+        "1M": "近 1 月",
+        "3M": "近 3 月",
+        "6M": "近 6 月",
+        "YTD": "今年以來",
+        "1Y": "近 1 年",
+        "3Y": "近 3 年",
+        "ALL": "歷年全部"
+      };
+
+      var activeMainTab = "today"; // "today" | "trends"
+      var trendData = null; // 載入後的 data/indices_history.json
+      var trendLoadingPromise = null;
+      var trendComputedCache = {}; // symbol -> { ma20: [], ma60: [] } 依完整歷史預先計算
+      var trendChartMode = "single"; // "single" | "compare"
+      var trendPeriod = "1Y";
+      var trendSingleSymbol = "^TWII";
+      var trendShowMa20 = true;
+      var trendShowMa60 = true;
+      var trendCompareSymbols = DEFAULT_COMPARE_SYMBOLS.slice();
+      var trendSortKey = "return_pct";
+      var trendSortDir = "desc";
+      var trendChartInstance = null;
+      var dataModeBannerWasVisible = false;
+
+      // 自訂 Chart.js 十字查價垂直準星外掛
+      var trendCrosshairPlugin = {
+        id: "trendCrosshair",
+        afterDatasetsDraw: function (chart) {
+          var active = chart.tooltip && typeof chart.tooltip.getActiveElements === "function"
+            ? chart.tooltip.getActiveElements()
+            : [];
+          if (!active || !active.length) return;
+          var x = active[0].element.x;
+          var yAxis = chart.scales && chart.scales.y;
+          if (!yAxis) return;
+          var ctx = chart.ctx;
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(x, yAxis.top);
+          ctx.lineTo(x, yAxis.bottom);
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.72)";
+          ctx.stroke();
+          ctx.restore();
+        }
+      };
+
+      function fmtTrendPrice(val, dec) {
+        if (val === null || val === undefined || Number.isNaN(Number(val))) return "—";
+        return Number(val).toLocaleString("en-US", {
+          minimumFractionDigits: dec !== undefined ? dec : 2,
+          maximumFractionDigits: dec !== undefined ? dec : 2
+        });
+      }
+
+      function fmtTrendPct(val, withSign) {
+        if (val === null || val === undefined || Number.isNaN(Number(val))) return "—";
+        var n = Number(val);
+        var sign = (withSign && n > 0) ? "+" : "";
+        return sign + n.toFixed(2) + "%";
+      }
+
+      function setTrendStatusBanner(msg, showRetry) {
+        if (!trendStatusBanner || !trendStatusText) return;
+        if (!msg) {
+          trendStatusBanner.setAttribute("hidden", "");
+          return;
+        }
+        trendStatusText.textContent = msg;
+        if (trendRetryBtn) {
+          if (showRetry) trendRetryBtn.removeAttribute("hidden");
+          else trendRetryBtn.setAttribute("hidden", "");
+        }
+        trendStatusBanner.removeAttribute("hidden");
+      }
+
+      // 依有效收盤價序列計算 SMA（忽略 null 休市日，回傳對齊聯集 dates 長度之陣列）
+      function computeAlignedMA(closes, period) {
+        var n = closes.length;
+        var out = new Array(n).fill(null);
+        var validBuf = [];
+        var sum = 0;
+        for (var i = 0; i < n; i++) {
+          var v = closes[i];
+          if (v === null || v === undefined || Number.isNaN(Number(v))) {
+            continue;
+          }
+          var num = Number(v);
+          validBuf.push(num);
+          sum += num;
+          if (validBuf.length > period) {
+            sum -= validBuf.shift();
+          }
+          if (validBuf.length === period) {
+            out[i] = Number((sum / period).toFixed(2));
+          }
+        }
+        return out;
+      }
+
+      function getPeriodStartDate(latestDateStr, period) {
+        if (!latestDateStr || period === "ALL") return "0000-01-01";
+        var parts = latestDateStr.split("-");
+        var y = parseInt(parts[0], 10);
+        var m = parseInt(parts[1], 10) - 1;
+        var d = parseInt(parts[2], 10);
+        var dt = new Date(Date.UTC(y, m, d));
+        if (period === "YTD") {
+          return y + "-01-01";
+        } else if (period === "1M") {
+          dt.setUTCMonth(dt.getUTCMonth() - 1);
+        } else if (period === "3M") {
+          dt.setUTCMonth(dt.getUTCMonth() - 3);
+        } else if (period === "6M") {
+          dt.setUTCMonth(dt.getUTCMonth() - 6);
+        } else if (period === "1Y") {
+          dt.setUTCFullYear(dt.getUTCFullYear() - 1);
+        } else if (period === "3Y") {
+          dt.setUTCFullYear(dt.getUTCFullYear() - 3);
+        }
+        var yy = dt.getUTCFullYear();
+        var mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+        var dd = String(dt.getUTCDate()).padStart(2, "0");
+        return yy + "-" + mm + "-" + dd;
+      }
+
+      function evaluateMARating(closeVal, ma20Val, ma60Val, ma20Prev5) {
+        if (closeVal === null || ma20Val === null || ma60Val === null) {
+          return {
+            label: "資料不足",
+            score: 0,
+            cls: "bg-slate-700/60 text-slate-300 border border-slate-500/40"
+          };
+        }
+        var slopeUp = ma20Prev5 !== null && ma20Val > ma20Prev5;
+        if (closeVal > ma20Val && ma20Val > ma60Val && slopeUp) {
+          return {
+            label: "強勢多頭",
+            score: 6,
+            cls: "bg-rose-500/20 text-rose-300 border border-rose-400/50 font-semibold"
+          };
+        }
+        if (closeVal > ma20Val && closeVal > ma60Val) {
+          return {
+            label: "偏多續強",
+            score: 5,
+            cls: "bg-red-500/15 text-red-300 border border-red-400/40 font-semibold"
+          };
+        }
+        if (closeVal <= ma20Val && closeVal > ma60Val) {
+          return {
+            label: "多頭整理",
+            score: 4,
+            cls: "bg-amber-500/15 text-amber-300 border border-amber-400/40"
+          };
+        }
+        if (closeVal > ma20Val && closeVal <= ma60Val) {
+          return {
+            label: "空頭反彈",
+            score: 3,
+            cls: "bg-sky-500/15 text-sky-300 border border-sky-400/40"
+          };
+        }
+        if (closeVal < ma20Val && ma20Val < ma60Val) {
+          return {
+            label: "弱勢破線",
+            score: 1,
+            cls: "bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 font-semibold"
+          };
+        }
+        return {
+          label: "弱勢整理",
+          score: 2,
+          cls: "bg-slate-600/30 text-slate-300 border border-slate-500/40"
+        };
+      }
+
+      function computeIndexStatsForPeriod(idxObj, sharedDates, period) {
+        var pre = trendComputedCache[idxObj.symbol] || { ma20: [], ma60: [] };
+        var latestDate = idxObj.latest_date || sharedDates[sharedDates.length - 1];
+        var cutoff = getPeriodStartDate(latestDate, period);
+        var cs = idxObj.c || [];
+        var firstIdx = -1;
+        var lastIdx = -1;
+        var peak = -Infinity;
+        var maxDD = 0;
+        var validCount = 0;
+        for (var i = 0; i < sharedDates.length; i++) {
+          if (sharedDates[i] < cutoff) continue;
+          var cv = cs[i];
+          if (cv === null || cv === undefined) continue;
+          var num = Number(cv);
+          if (firstIdx === -1) firstIdx = i;
+          lastIdx = i;
+          validCount++;
+          if (num > peak) peak = num;
+          if (peak > 0) {
+            var dd = ((num - peak) / peak) * 100;
+            if (dd < maxDD) maxDD = dd;
+          }
+        }
+        if (firstIdx === -1 || lastIdx === -1) {
+          return null;
+        }
+        var startClose = Number(cs[firstIdx]);
+        var lastClose = Number(cs[lastIdx]);
+        var absChg = lastClose - startClose;
+        var retPct = startClose > 0 ? ((lastClose - startClose) / startClose) * 100 : 0;
+        var fromHighPct = peak > 0 ? ((lastClose - peak) / peak) * 100 : 0;
+
+        // 取得最新有效 MA20 / MA60 以及 5 個有效交易日前的 MA20 計算斜率
+        var latestMa20 = pre.ma20[lastIdx];
+        var latestMa60 = pre.ma60[lastIdx];
+        var ma20Prev5 = null;
+        var seenValid = 0;
+        for (var j = lastIdx - 1; j >= 0; j--) {
+          if (pre.ma20[j] !== null && pre.ma20[j] !== undefined) {
+            seenValid++;
+            if (seenValid === 5) {
+              ma20Prev5 = pre.ma20[j];
+              break;
+            }
+          }
+        }
+        var rating = evaluateMARating(lastClose, latestMa20, latestMa60, ma20Prev5);
+        return {
+          symbol: idxObj.symbol,
+          name: idxObj.name,
+          full_name: idxObj.full_name,
+          region: idxObj.region,
+          color: idxObj.color,
+          decimals: idxObj.decimals !== undefined ? idxObj.decimals : 2,
+          start_date: sharedDates[firstIdx],
+          latest_date: sharedDates[lastIdx],
+          start_close: startClose,
+          last_close: lastClose,
+          abs_chg: absChg,
+          return_pct: retPct,
+          max_dd: maxDD,
+          peak_close: peak,
+          from_high: fromHighPct,
+          ma20: latestMa20,
+          ma60: latestMa60,
+          rating: rating,
+          rating_score: rating.score,
+          valid_count: validCount
+        };
+      }
+
+      function populateTrendControls() {
+        if (!trendData || !Array.isArray(trendData.indices)) return;
+
+        // 下拉選單（模式 A）
+        if (trendSingleSelect) {
+          trendSingleSelect.innerHTML = "";
+          trendData.indices.forEach(function (idx) {
+            var opt = document.createElement("option");
+            opt.value = idx.symbol;
+            opt.className = "bg-dark-surface-container text-dark-on-surface";
+            opt.textContent = "[" + idx.region + "] " + idx.full_name + " (" + idx.symbol + ")";
+            trendSingleSelect.appendChild(opt);
+          });
+          trendSingleSelect.value = trendSingleSymbol;
+        }
+
+        // 彩色晶片勾選（模式 B）
+        renderCompareChips();
+
+        // 更新資料區間與時間標示
+        var sd = trendData.dates || [];
+        if (trendMetaRange && sd.length) {
+          var spanText = trendMetaRange.querySelector("span:last-child");
+          if (spanText) spanText.textContent = sd[0] + " ～ " + sd[sd.length - 1] + "（" + sd.length.toLocaleString("en-US") + " 日）";
+        }
+        if (trendMetaUpdated) {
+          trendMetaUpdated.textContent = "更新：" + (trendData.updated_at || "—");
+        }
+      }
+
+      function renderCompareChips() {
+        if (!trendCompareChips || !trendData || !Array.isArray(trendData.indices)) return;
+        trendCompareChips.innerHTML = "";
+        trendData.indices.forEach(function (idx) {
+          var isSelected = trendCompareSymbols.indexOf(idx.symbol) !== -1;
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
+          btn.className = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-label text-label-sm cursor-pointer transition-colors";
+          if (isSelected) {
+            btn.style.backgroundColor = idx.color + "26";
+            btn.style.borderColor = idx.color;
+            btn.style.color = "#f1f5f9";
+          } else {
+            btn.className += " bg-dark-surface-container-low border-dark-outline-variant text-dark-on-surface-variant hover:bg-dark-surface-container-high";
+          }
+          var dot = document.createElement("span");
+          dot.className = "w-2.5 h-2.5 rounded-full shrink-0";
+          dot.style.backgroundColor = isSelected ? idx.color : "#64748b";
+          var txt = document.createElement("span");
+          txt.textContent = idx.name;
+          btn.appendChild(dot);
+          btn.appendChild(txt);
+
+          btn.addEventListener("click", function () {
+            var pos = trendCompareSymbols.indexOf(idx.symbol);
+            if (pos !== -1) {
+              if (trendCompareSymbols.length <= 2) {
+                showToast("多指數比較至少需保留 2 檔指數。", "warn");
+                return;
+              }
+              trendCompareSymbols.splice(pos, 1);
+            } else {
+              if (trendCompareSymbols.length >= 6) {
+                showToast("為維持手機與平板閱讀清晰，最多同時勾選 6 檔指數。", "warn");
+                return;
+              }
+              trendCompareSymbols.push(idx.symbol);
+            }
+            renderCompareChips();
+            renderTrendChart();
+          });
+          trendCompareChips.appendChild(btn);
+        });
+        if (trendCompareHint) {
+          trendCompareHint.textContent = "自由勾選 2～6 檔指數比較（已選 " + trendCompareSymbols.length + " / 6 檔 · 以區間首日收盤價 = 0% 基準）";
+        }
+      }
+
+      function updatePeriodButtonsUI() {
+        if (!trendPeriodGroup) return;
+        var btns = trendPeriodGroup.querySelectorAll("button[data-period]");
+        btns.forEach(function (b) {
+          var isActive = b.getAttribute("data-period") === trendPeriod;
+          b.classList.toggle("period-btn-active", isActive);
+          b.classList.toggle("period-btn-inactive", !isActive);
+          b.setAttribute("aria-pressed", isActive ? "true" : "false");
+        });
+        if (trendChartPeriodBadge) {
+          trendChartPeriodBadge.textContent = trendPeriod + " · " + (PERIOD_LABEL_MAP[trendPeriod] || "");
+        }
+      }
+
+      function updateTrendModeUI() {
+        var isSingle = trendChartMode === "single";
+        if (trendModeSingleBtn) {
+          trendModeSingleBtn.setAttribute("aria-selected", isSingle ? "true" : "false");
+          trendModeSingleBtn.classList.toggle("tab-btn-active", isSingle);
+          trendModeSingleBtn.classList.toggle("tab-btn-inactive", !isSingle);
+        }
+        if (trendModeCompareBtn) {
+          trendModeCompareBtn.setAttribute("aria-selected", !isSingle ? "true" : "false");
+          trendModeCompareBtn.classList.toggle("tab-btn-active", !isSingle);
+          trendModeCompareBtn.classList.toggle("tab-btn-inactive", isSingle);
+        }
+        if (trendSingleControls) {
+          if (isSingle) trendSingleControls.removeAttribute("hidden");
+          else trendSingleControls.setAttribute("hidden", "");
+        }
+        if (trendCompareControls) {
+          if (!isSingle) trendCompareControls.removeAttribute("hidden");
+          else trendCompareControls.setAttribute("hidden", "");
+        }
+      }
+
+      function updateMaToggleUI(btn, active, activeClasses) {
+        if (!btn) return;
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+        if (active) {
+          btn.className = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-label text-label-sm cursor-pointer " + activeClasses;
+        } else {
+          btn.className = "inline-flex items-center gap-1.5 rounded-full border border-dark-outline-variant bg-dark-surface-container-low text-dark-outline px-3 py-1 font-label text-label-sm cursor-pointer opacity-60";
+        }
+      }
+
+      function formatAxisDateLabel(isoDate, period) {
+        if (!isoDate) return "";
+        if (period === "ALL" || period === "3Y") {
+          return isoDate.slice(0, 7).replace("-", "/");
+        }
+        if (period === "1Y") {
+          return isoDate.slice(2, 7).replace("-", "/");
+        }
+        return isoDate.slice(5).replace("-", "/");
+      }
+
+      function renderSingleKpis(stats) {
+        var elClose = document.getElementById("trend-kpi-close");
+        var elDate = document.getElementById("trend-kpi-date");
+        var elRet = document.getElementById("trend-kpi-return");
+        var elPts = document.getElementById("trend-kpi-pts");
+        var elMdd = document.getElementById("trend-kpi-mdd");
+        var elFromHigh = document.getElementById("trend-kpi-fromhigh");
+        var elBadge = document.getElementById("trend-kpi-badge");
+        var elMaSum = document.getElementById("trend-kpi-ma-summary");
+        if (!stats) {
+          if (elClose) elClose.textContent = "—";
+          return;
+        }
+        if (elClose) elClose.textContent = fmtTrendPrice(stats.last_close, stats.decimals);
+        if (elDate) elDate.textContent = stats.latest_date + " 收盤";
+        if (elRet) {
+          elRet.textContent = fmtTrendPct(stats.return_pct, true);
+          elRet.className = "font-mono text-mono-md tabular-nums mt-0.5 " + (stats.return_pct > 0 ? "text-market-up" : stats.return_pct < 0 ? "text-market-down" : "text-market-flat");
+        }
+        if (elPts) {
+          var signPts = stats.abs_chg > 0 ? "+" : "";
+          elPts.textContent = signPts + fmtTrendPrice(stats.abs_chg, stats.decimals) + " 點（自 " + stats.start_date.slice(2).replace(/-/g, "/") + "）";
+        }
+        if (elMdd) elMdd.textContent = fmtTrendPct(stats.max_dd, false);
+        if (elFromHigh) elFromHigh.textContent = "距高點：" + fmtTrendPct(stats.from_high, false);
+        if (elBadge) {
+          elBadge.textContent = stats.rating.label;
+          elBadge.className = "inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-label-sm " + stats.rating.cls;
+        }
+        if (elMaSum) {
+          elMaSum.textContent = "MA20 " + fmtTrendPrice(stats.ma20, 1) + " / MA60 " + fmtTrendPrice(stats.ma60, 1);
+        }
+      }
+
+      function renderTrendChart() {
+        if (!trendData || !Array.isArray(trendData.dates) || !trendData.dates.length) return;
+        if (typeof window.Chart === "undefined") {
+          setTrendStatusBanner("Chart.js 繪圖套件尚未載入完成，請確認網路連線後點擊重新載入。", true);
+          return;
+        }
+        var canvas = document.getElementById("trend-main-chart");
+        if (!canvas) return;
+
+        if (trendChartLoading) trendChartLoading.setAttribute("hidden", "");
+
+        var sharedDates = trendData.dates;
+        var isSingle = trendChartMode === "single";
+
+        if (trendChartInstance) {
+          trendChartInstance.destroy();
+          trendChartInstance = null;
+        }
+
+        var isNarrow = window.innerWidth < 640;
+
+        if (isSingle) {
+          var idxObj = trendData.indices.find(function (x) { return x.symbol === trendSingleSymbol; }) || trendData.indices[0];
+          trendSingleSymbol = idxObj.symbol;
+          var pre = trendComputedCache[idxObj.symbol] || { ma20: [], ma60: [] };
+          var latestDate = idxObj.latest_date || sharedDates[sharedDates.length - 1];
+          var cutoff = getPeriodStartDate(latestDate, trendPeriod);
+
+          var labels = [];
+          var isoSlice = [];
+          var closeSlice = [];
+          var highSlice = [];
+          var lowSlice = [];
+          var ma20Slice = [];
+          var ma60Slice = [];
+          for (var i = 0; i < sharedDates.length; i++) {
+            var dStr = sharedDates[i];
+            if (dStr < cutoff) continue;
+            var cv = idxObj.c[i];
+            if (cv === null || cv === undefined) continue;
+            isoSlice.push(dStr);
+            labels.push(formatAxisDateLabel(dStr, trendPeriod));
+            closeSlice.push(Number(cv));
+            highSlice.push(idxObj.h[i] !== null ? Number(idxObj.h[i]) : Number(cv));
+            lowSlice.push(idxObj.l[i] !== null ? Number(idxObj.l[i]) : Number(cv));
+            ma20Slice.push(pre.ma20[i]);
+            ma60Slice.push(pre.ma60[i]);
+          }
+
+          var stats = computeIndexStatsForPeriod(idxObj, sharedDates, trendPeriod);
+          renderSingleKpis(stats);
+
+          if (trendChartTitle) {
+            trendChartTitle.textContent = idxObj.full_name + "（" + idxObj.symbol + "）走勢與均線";
+          }
+          if (trendChartSubtitle) {
+            trendChartSubtitle.textContent = (isoSlice.length ? (isoSlice[0] + " ～ " + isoSlice[isoSlice.length - 1] + " · 共 " + isoSlice.length + " 交易日 · ") : "") + "觸控左右滑動可十字查價";
+          }
+
+          var datasets = [
+            {
+              label: idxObj.name + " 收盤",
+              data: closeSlice,
+              borderColor: idxObj.color || "#38BDF8",
+              backgroundColor: (idxObj.color || "#38BDF8") + "1F",
+              borderWidth: isNarrow ? 2 : 2.3,
+              fill: true,
+              tension: 0.12,
+              pointRadius: 0,
+              pointHoverRadius: 5,
+              pointHoverBackgroundColor: idxObj.color || "#38BDF8",
+              pointHoverBorderColor: "#0F1418",
+              pointHoverBorderWidth: 2,
+              spanGaps: true
+            }
+          ];
+          if (trendShowMa20) {
+            datasets.push({
+              label: "MA20 月線",
+              data: ma20Slice,
+              borderColor: "#FBBF24",
+              borderWidth: 1.5,
+              borderDash: [],
+              fill: false,
+              tension: 0.12,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              spanGaps: true
+            });
+          }
+          if (trendShowMa60) {
+            datasets.push({
+              label: "MA60 季線",
+              data: ma60Slice,
+              borderColor: "#A78BFA",
+              borderWidth: 1.5,
+              borderDash: [4, 3],
+              fill: false,
+              tension: 0.12,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              spanGaps: true
+            });
+          }
+
+          trendChartInstance = new window.Chart(canvas.getContext("2d"), {
+            type: "line",
+            data: { labels: labels, datasets: datasets },
+            plugins: [trendCrosshairPlugin],
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 160 },
+              interaction: { mode: "index", intersect: false },
+              plugins: {
+                legend: {
+                  display: true,
+                  position: "top",
+                  align: "start",
+                  labels: {
+                    color: "#CBD5E1",
+                    boxWidth: 14,
+                    boxHeight: 3,
+                    padding: 12,
+                    font: { family: "'Microsoft JhengHei', sans-serif", size: isNarrow ? 11 : 12 }
+                  }
+                },
+                tooltip: {
+                  backgroundColor: "rgba(15, 20, 24, 0.94)",
+                  borderColor: "#3E484F",
+                  borderWidth: 1,
+                  titleColor: "#F8FAFC",
+                  bodyColor: "#E2E8F0",
+                  padding: 10,
+                  cornerRadius: 8,
+                  titleFont: { family: "'Source Code Pro', monospace", size: 12, weight: "600" },
+                  bodyFont: { family: "'Source Code Pro', 'Microsoft JhengHei', monospace", size: 12 },
+                  callbacks: {
+                    title: function (items) {
+                      if (!items || !items.length) return "";
+                      var idx = items[0].dataIndex;
+                      return isoSlice[idx] || items[0].label;
+                    },
+                    label: function (ctx) {
+                      var val = ctx.parsed.y;
+                      if (val === null || val === undefined) return ctx.dataset.label + "：—";
+                      if (ctx.datasetIndex === 0) {
+                        var di = ctx.dataIndex;
+                        var prev = di > 0 ? closeSlice[di - 1] : null;
+                        var chgTxt = "";
+                        if (prev && prev > 0) {
+                          var pct = ((val - prev) / prev) * 100;
+                          chgTxt = " (" + (pct > 0 ? "+" : "") + pct.toFixed(2) + "%)";
+                        }
+                        return "收盤：" + fmtTrendPrice(val, idxObj.decimals) + chgTxt;
+                      }
+                      return ctx.dataset.label + "：" + fmtTrendPrice(val, idxObj.decimals);
+                    },
+                    afterBody: function (items) {
+                      if (!items || !items.length) return [];
+                      var di = items[0].dataIndex;
+                      var hi = highSlice[di];
+                      var lo = lowSlice[di];
+                      if (hi === undefined || lo === undefined) return [];
+                      return ["區間：低 " + fmtTrendPrice(lo, idxObj.decimals) + " ～ 高 " + fmtTrendPrice(hi, idxObj.decimals)];
+                    }
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  grid: { color: "rgba(62, 72, 79, 0.25)", drawTicks: false },
+                  ticks: {
+                    color: "#94A3B8",
+                    maxTicksLimit: isNarrow ? 5 : 9,
+                    maxRotation: 0,
+                    font: { family: "'Source Code Pro', monospace", size: isNarrow ? 10 : 11 }
+                  }
+                },
+                y: {
+                  position: "right",
+                  grid: { color: "rgba(62, 72, 79, 0.35)" },
+                  ticks: {
+                    color: "#94A3B8",
+                    font: { family: "'Source Code Pro', monospace", size: isNarrow ? 10 : 11 },
+                    callback: function (v) {
+                      return Number(v).toLocaleString("en-US", { maximumFractionDigits: 1 });
+                    }
+                  }
+                }
+              }
+            }
+          });
+        } else {
+          // 模式 B：多指數歸一化比較 (%)
+          var maxLatest = sharedDates[sharedDates.length - 1];
+          var cutoffCmp = getPeriodStartDate(maxLatest, trendPeriod);
+          var startPos = 0;
+          for (var si = 0; si < sharedDates.length; si++) {
+            if (sharedDates[si] >= cutoffCmp) { startPos = si; break; }
+          }
+          var cmpIso = sharedDates.slice(startPos);
+          var cmpLabels = cmpIso.map(function (d) { return formatAxisDateLabel(d, trendPeriod); });
+
+          var selectedObjs = trendData.indices.filter(function (x) {
+            return trendCompareSymbols.indexOf(x.symbol) !== -1;
+          });
+          if (!selectedObjs.length) selectedObjs = trendData.indices.slice(0, 5);
+
+          var cmpDatasets = selectedObjs.map(function (idxObj) {
+            var baseClose = null;
+            var normArr = [];
+            for (var k = startPos; k < sharedDates.length; k++) {
+              var raw = idxObj.c[k];
+              if (raw === null || raw === undefined) {
+                normArr.push(null);
+                continue;
+              }
+              var num = Number(raw);
+              if (baseClose === null) baseClose = num;
+              normArr.push(Number((((num - baseClose) / baseClose) * 100).toFixed(2)));
+            }
+            return {
+              label: idxObj.name,
+              data: normArr,
+              borderColor: idxObj.color,
+              backgroundColor: idxObj.color,
+              borderWidth: isNarrow ? 1.8 : 2.1,
+              fill: false,
+              tension: 0.1,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              pointHoverBackgroundColor: idxObj.color,
+              spanGaps: true
+            };
+          });
+
+          if (trendChartTitle) {
+            trendChartTitle.textContent = "多指數歸一化累計報酬率比較（%）";
+          }
+          if (trendChartSubtitle) {
+            trendChartSubtitle.textContent = (cmpIso.length ? (cmpIso[0] + " ～ " + cmpIso[cmpIso.length - 1] + " · ") : "") + "各指數以區間首個有效交易日 = 0% 基準 · 觸控滑動依報酬排序";
+          }
+
+          trendChartInstance = new window.Chart(canvas.getContext("2d"), {
+            type: "line",
+            data: { labels: cmpLabels, datasets: cmpDatasets },
+            plugins: [trendCrosshairPlugin],
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 160 },
+              interaction: { mode: "index", intersect: false },
+              plugins: {
+                legend: {
+                  display: true,
+                  position: "top",
+                  align: "start",
+                  labels: {
+                    color: "#CBD5E1",
+                    boxWidth: 14,
+                    boxHeight: 3,
+                    padding: 10,
+                    font: { family: "'Microsoft JhengHei', sans-serif", size: isNarrow ? 11 : 12 }
+                  }
+                },
+                tooltip: {
+                  backgroundColor: "rgba(15, 20, 24, 0.95)",
+                  borderColor: "#3E484F",
+                  borderWidth: 1,
+                  titleColor: "#F8FAFC",
+                  bodyColor: "#E2E8F0",
+                  padding: 10,
+                  cornerRadius: 8,
+                  itemSort: function (a, b) {
+                    var va = (a.parsed && a.parsed.y !== null && a.parsed.y !== undefined) ? a.parsed.y : -9999;
+                    var vb = (b.parsed && b.parsed.y !== null && b.parsed.y !== undefined) ? b.parsed.y : -9999;
+                    return vb - va;
+                  },
+                  titleFont: { family: "'Source Code Pro', monospace", size: 12, weight: "600" },
+                  bodyFont: { family: "'Source Code Pro', 'Microsoft JhengHei', monospace", size: 12 },
+                  callbacks: {
+                    title: function (items) {
+                      if (!items || !items.length) return "";
+                      return cmpIso[items[0].dataIndex] || items[0].label;
+                    },
+                    label: function (ctx) {
+                      var v = ctx.parsed.y;
+                      if (v === null || v === undefined) return ctx.dataset.label + "：—";
+                      return " " + ctx.dataset.label + "：" + (v > 0 ? "+" : "") + v.toFixed(2) + "%";
+                    }
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  grid: { color: "rgba(62, 72, 79, 0.25)", drawTicks: false },
+                  ticks: {
+                    color: "#94A3B8",
+                    maxTicksLimit: isNarrow ? 5 : 9,
+                    maxRotation: 0,
+                    font: { family: "'Source Code Pro', monospace", size: isNarrow ? 10 : 11 }
+                  }
+                },
+                y: {
+                  position: "right",
+                  grid: {
+                    color: function (ctx) {
+                      return ctx.tick && ctx.tick.value === 0 ? "rgba(248, 250, 252, 0.55)" : "rgba(62, 72, 79, 0.35)";
+                    },
+                    lineWidth: function (ctx) {
+                      return ctx.tick && ctx.tick.value === 0 ? 1.5 : 1;
+                    }
+                  },
+                  ticks: {
+                    color: "#94A3B8",
+                    font: { family: "'Source Code Pro', monospace", size: isNarrow ? 10 : 11 },
+                    callback: function (v) {
+                      return (v > 0 ? "+" : "") + v + "%";
+                    }
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      function renderTrendLeaderboard() {
+        if (!trendData || !Array.isArray(trendData.indices)) return;
+        var sharedDates = trendData.dates || [];
+        var rows = [];
+        trendData.indices.forEach(function (idxObj) {
+          var st = computeIndexStatsForPeriod(idxObj, sharedDates, trendPeriod);
+          if (st) rows.push(st);
+        });
+
+        rows.sort(function (a, b) {
+          var va = a[trendSortKey];
+          var vb = b[trendSortKey];
+          if (va === vb) return b.return_pct - a.return_pct;
+          return trendSortDir === "desc" ? (vb - va) : (va - vb);
+        });
+
+        if (trendRankSubtitle) {
+          trendRankSubtitle.textContent = "目前週期：" + trendPeriod + "（" + (PERIOD_LABEL_MAP[trendPeriod] || "") + "） · 點擊任一指數列可切換單一走勢與均線";
+        }
+
+        // 更新排序按鈕高亮圖示
+        document.querySelectorAll(".rank-sort-btn").forEach(function (btn) {
+          var key = btn.getAttribute("data-sort");
+          var icon = btn.querySelector(".rank-sort-icon");
+          if (key === trendSortKey) {
+            btn.classList.add("text-dark-primary", "font-semibold");
+            if (icon) {
+              icon.textContent = trendSortDir === "desc" ? "arrow_drop_down" : "arrow_drop_up";
+              icon.classList.remove("opacity-30");
+            }
+          } else {
+            btn.classList.remove("text-dark-primary", "font-semibold");
+            if (icon) {
+              icon.textContent = "unfold_more";
+              icon.classList.add("opacity-30");
+            }
+          }
+        });
+
+        if (trendMobileSort) trendMobileSort.value = trendSortKey;
+
+        var selectSingleFromRow = function (symbol) {
+          trendSingleSymbol = symbol;
+          if (trendSingleSelect) trendSingleSelect.value = symbol;
+          trendChartMode = "single";
+          updateTrendModeUI();
+          renderTrendChart();
+          var card = document.getElementById("trend-main-chart");
+          if (card && card.scrollIntoView) {
+            card.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+        };
+
+        // 桌面 / 11 吋平板橫放表格
+        if (trendRankTableBody) {
+          trendRankTableBody.innerHTML = "";
+          rows.forEach(function (st, idx) {
+            var tr = document.createElement("tr");
+            tr.className = "hover:bg-dark-surface-container-high/70 transition-colors cursor-pointer";
+            if (trendChartMode === "single" && st.symbol === trendSingleSymbol) {
+              tr.className += " bg-sky-500/10";
+            }
+            var retCls = st.return_pct > 0 ? "text-market-up" : st.return_pct < 0 ? "text-market-down" : "text-market-flat";
+            var rankBadgeCls = idx === 0
+              ? "bg-amber-500/20 text-amber-300 border border-amber-400/50"
+              : idx === 1
+                ? "bg-slate-400/20 text-slate-200 border border-slate-400/40"
+                : idx === 2
+                  ? "bg-orange-500/20 text-orange-300 border border-orange-400/40"
+                  : "bg-dark-surface-container-low text-dark-outline border border-dark-outline-variant";
+
+            tr.innerHTML =
+              "<td class='py-3 px-3 text-center'><span class='inline-flex items-center justify-center w-6 h-6 rounded-full font-mono text-label-sm " + rankBadgeCls + "'>" + (idx + 1) + "</span></td>" +
+              "<td class='py-3 px-3'><div class='flex items-center gap-2'><span class='w-2.5 h-2.5 rounded-full shrink-0' style='background-color:" + st.color + "'></span><div><div class='font-semibold text-dark-on-surface'>" + st.full_name + "</div><div class='text-label-sm text-dark-outline font-mono'>" + st.symbol + " · " + st.region + "</div></div></div></td>" +
+              "<td class='py-3 px-3 text-right font-mono tabular-nums'><div class='text-dark-on-surface'>" + fmtTrendPrice(st.last_close, st.decimals) + "</div><div class='text-label-sm text-dark-outline'>" + st.latest_date + "</div></td>" +
+              "<td class='py-3 px-3 text-right font-mono tabular-nums font-semibold " + retCls + "'>" + fmtTrendPct(st.return_pct, true) + "</td>" +
+              "<td class='py-3 px-3 text-right font-mono tabular-nums text-market-down'>" + fmtTrendPct(st.max_dd, false) + "</td>" +
+              "<td class='py-3 px-3 text-right font-mono tabular-nums text-dark-on-surface-variant'>" + fmtTrendPct(st.from_high, false) + "</td>" +
+              "<td class='py-3 px-3 text-center'><span class='inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-label-sm " + st.rating.cls + "'>" + st.rating.label + "</span></td>";
+
+            tr.addEventListener("click", function () { selectSingleFromRow(st.symbol); });
+            trendRankTableBody.appendChild(tr);
+          });
+        }
+
+        // 手機直立卡片式排行（零橫向捲動溢位）
+        if (trendRankMobileList) {
+          trendRankMobileList.innerHTML = "";
+          rows.forEach(function (st, idx) {
+            var card = document.createElement("button");
+            card.type = "button";
+            card.className = "w-full text-left bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-3 flex flex-col gap-2 active:bg-dark-surface-container-high";
+            if (trendChartMode === "single" && st.symbol === trendSingleSymbol) {
+              card.className += " border-sky-400/70";
+            }
+            var retCls = st.return_pct > 0 ? "text-market-up" : st.return_pct < 0 ? "text-market-down" : "text-market-flat";
+            card.innerHTML =
+              "<div class='flex items-center justify-between gap-2'>" +
+                "<div class='flex items-center gap-2 min-w-0'>" +
+                  "<span class='font-mono text-label-sm font-bold text-dark-outline shrink-0'>#" + (idx + 1) + "</span>" +
+                  "<span class='w-2.5 h-2.5 rounded-full shrink-0' style='background-color:" + st.color + "'></span>" +
+                  "<span class='font-semibold text-dark-on-surface truncate'>" + st.name + "</span>" +
+                  "<span class='text-label-sm text-dark-outline shrink-0'>" + st.region + "</span>" +
+                "</div>" +
+                "<span class='inline-flex items-center rounded-full px-2 py-0.5 font-label text-label-sm shrink-0 " + st.rating.cls + "'>" + st.rating.label + "</span>" +
+              "</div>" +
+              "<div class='grid grid-cols-3 gap-2 pt-1.5 border-t border-dark-outline-variant/50 font-mono tabular-nums'>" +
+                "<div><div class='text-label-sm font-label text-dark-outline'>區間漲跌</div><div class='text-body-md font-semibold " + retCls + "'>" + fmtTrendPct(st.return_pct, true) + "</div></div>" +
+                "<div><div class='text-label-sm font-label text-dark-outline'>最大回檔</div><div class='text-body-md text-market-down'>" + fmtTrendPct(st.max_dd, false) + "</div></div>" +
+                "<div class='text-right'><div class='text-label-sm font-label text-dark-outline'>距高點</div><div class='text-body-md text-dark-on-surface-variant'>" + fmtTrendPct(st.from_high, false) + "</div></div>" +
+              "</div>" +
+              "<div class='flex items-center justify-between text-label-sm text-dark-outline font-mono tabular-nums'>" +
+                "<span>收盤：" + fmtTrendPrice(st.last_close, st.decimals) + "</span>" +
+                "<span>" + st.latest_date + "</span>" +
+              "</div>";
+            card.addEventListener("click", function () { selectSingleFromRow(st.symbol); });
+            trendRankMobileList.appendChild(card);
+          });
+        }
+      }
+
+      async function loadIndicesHistoryData(forceReload) {
+        if (trendData && !forceReload) return true;
+        if (trendLoadingPromise && !forceReload) return trendLoadingPromise;
+
+        if (window.location.protocol === "file:") {
+          setTrendStatusBanner("目前為直接開啟網頁檔案（file://），無法讀取 data/indices_history.json；請啟動本機伺服器或透過 GitHub Pages 開啟。", false);
+          if (trendChartLoading) trendChartLoading.setAttribute("hidden", "");
+          return false;
+        }
+
+        if (trendChartLoading) trendChartLoading.removeAttribute("hidden");
+        setTrendStatusBanner("", false);
+
+        trendLoadingPromise = (async function () {
+          try {
+            var res = await fetch("./data/indices_history.json", { cache: forceReload ? "reload" : "no-store" });
+            if (!res.ok) {
+              throw new Error("HTTP " + res.status);
+            }
+            var json = await res.json();
+            if (!json || !Array.isArray(json.dates) || !Array.isArray(json.indices) || !json.indices.length) {
+              throw new Error("歷史指數檔案格式不完整");
+            }
+            trendData = json;
+            trendComputedCache = {};
+            json.indices.forEach(function (idxObj) {
+              trendComputedCache[idxObj.symbol] = {
+                ma20: computeAlignedMA(idxObj.c || [], 20),
+                ma60: computeAlignedMA(idxObj.c || [], 60)
+              };
+            });
+            populateTrendControls();
+            updatePeriodButtonsUI();
+            updateTrendModeUI();
+            renderTrendChart();
+            renderTrendLeaderboard();
+            return true;
+          } catch (err) {
+            setTrendStatusBanner("無法載入 data/indices_history.json（" + (err && err.message ? err.message : "網路異常") + "）。請先執行 python fetch_market_summary.py 產生歷史資料檔。", true);
+            if (trendChartLoading) trendChartLoading.setAttribute("hidden", "");
+            return false;
+          } finally {
+            trendLoadingPromise = null;
+          }
+        })();
+
+        return trendLoadingPromise;
+      }
+
+      function switchMainTab(tabName) {
+        activeMainTab = tabName === "trends" ? "trends" : "today";
+        var isToday = activeMainTab === "today";
+
+        if (mainTabTodayBtn) {
+          mainTabTodayBtn.setAttribute("aria-selected", isToday ? "true" : "false");
+          mainTabTodayBtn.classList.toggle("main-nav-tab-active", isToday);
+          mainTabTodayBtn.classList.toggle("main-nav-tab-inactive", !isToday);
+        }
+        if (mainTabTrendsBtn) {
+          mainTabTrendsBtn.setAttribute("aria-selected", !isToday ? "true" : "false");
+          mainTabTrendsBtn.classList.toggle("main-nav-tab-active", !isToday);
+          mainTabTrendsBtn.classList.toggle("main-nav-tab-inactive", isToday);
+        }
+        if (todayViewEl) {
+          if (isToday) todayViewEl.removeAttribute("hidden");
+          else todayViewEl.setAttribute("hidden", "");
+        }
+        if (trendsViewEl) {
+          if (!isToday) trendsViewEl.removeAttribute("hidden");
+          else trendsViewEl.setAttribute("hidden", "");
+        }
+        if (todayHeaderControlsEl) {
+          if (isToday) todayHeaderControlsEl.removeAttribute("hidden");
+          else todayHeaderControlsEl.setAttribute("hidden", "");
+        }
+        if (dataModeBannerEl) {
+          if (!isToday) {
+            dataModeBannerWasVisible = !dataModeBannerEl.hasAttribute("hidden");
+            dataModeBannerEl.setAttribute("hidden", "");
+          } else if (dataModeBannerWasVisible) {
+            dataModeBannerEl.removeAttribute("hidden");
+          }
+        }
+
+        if (window.history && window.history.replaceState) {
+          var newHash = isToday ? "" : "#trends";
+          if (window.location.hash !== newHash) {
+            window.history.replaceState(null, "", window.location.pathname + window.location.search + newHash);
+          }
+        }
+
+        if (!isToday) {
+          loadIndicesHistoryData(false).then(function (ok) {
+            if (ok && trendChartInstance) {
+              setTimeout(function () { trendChartInstance.resize(); }, 50);
+            }
+          });
+        } else if (instChartInstance) {
+          setTimeout(function () { instChartInstance.resize(); }, 50);
+        }
+      }
+
+      if (mainTabTodayBtn) {
+        mainTabTodayBtn.addEventListener("click", function () { switchMainTab("today"); });
+      }
+      if (mainTabTrendsBtn) {
+        mainTabTrendsBtn.addEventListener("click", function () { switchMainTab("trends"); });
+      }
+      if (trendRetryBtn) {
+        trendRetryBtn.addEventListener("click", function () { loadIndicesHistoryData(true); });
+      }
+      if (trendModeSingleBtn) {
+        trendModeSingleBtn.addEventListener("click", function () {
+          trendChartMode = "single";
+          updateTrendModeUI();
+          renderTrendChart();
+          renderTrendLeaderboard();
+        });
+      }
+      if (trendModeCompareBtn) {
+        trendModeCompareBtn.addEventListener("click", function () {
+          trendChartMode = "compare";
+          updateTrendModeUI();
+          renderTrendChart();
+          renderTrendLeaderboard();
+        });
+      }
+      if (trendPeriodGroup) {
+        trendPeriodGroup.addEventListener("click", function (ev) {
+          var btn = ev.target && ev.target.closest ? ev.target.closest("button[data-period]") : null;
+          if (!btn) return;
+          var p = btn.getAttribute("data-period");
+          if (!p || p === trendPeriod) return;
+          trendPeriod = p;
+          updatePeriodButtonsUI();
+          renderTrendChart();
+          renderTrendLeaderboard();
+        });
+      }
+      if (trendSingleSelect) {
+        trendSingleSelect.addEventListener("change", function () {
+          trendSingleSymbol = trendSingleSelect.value;
+          renderTrendChart();
+          renderTrendLeaderboard();
+        });
+      }
+      if (toggleMa20Btn) {
+        toggleMa20Btn.addEventListener("click", function () {
+          trendShowMa20 = !trendShowMa20;
+          updateMaToggleUI(toggleMa20Btn, trendShowMa20, "border-amber-400/60 bg-amber-500/15 text-amber-200");
+          renderTrendChart();
+        });
+      }
+      if (toggleMa60Btn) {
+        toggleMa60Btn.addEventListener("click", function () {
+          trendShowMa60 = !trendShowMa60;
+          updateMaToggleUI(toggleMa60Btn, trendShowMa60, "border-violet-400/60 bg-violet-500/15 text-violet-200");
+          renderTrendChart();
+        });
+      }
+      if (trendCompareResetBtn) {
+        trendCompareResetBtn.addEventListener("click", function () {
+          trendCompareSymbols = DEFAULT_COMPARE_SYMBOLS.slice();
+          renderCompareChips();
+          renderTrendChart();
+        });
+      }
+      document.querySelectorAll(".rank-sort-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var key = btn.getAttribute("data-sort");
+          if (!key) return;
+          if (trendSortKey === key) {
+            trendSortDir = trendSortDir === "desc" ? "asc" : "desc";
+          } else {
+            trendSortKey = key;
+            trendSortDir = "desc";
+          }
+          renderTrendLeaderboard();
+        });
+      });
+      if (trendMobileSort) {
+        trendMobileSort.addEventListener("change", function () {
+          trendSortKey = trendMobileSort.value;
+          trendSortDir = "desc";
+          renderTrendLeaderboard();
+        });
+      }
+
       // 若 Chart.js 因 defer 較晚就緒或旋轉螢幕後版面寬度變動，自動補繪／調整尺寸
       window.addEventListener("load", function () {
         if (currentPayload && typeof window.Chart !== "undefined") {
@@ -2499,13 +3884,26 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             instChartInstance.resize();
           }
         }
+        if (activeMainTab === "trends" && trendData && typeof window.Chart !== "undefined") {
+          if (!trendChartInstance) renderTrendChart();
+          else trendChartInstance.resize();
+        }
       });
       window.addEventListener("orientationchange", function () {
         setTimeout(function () {
           if (instChartInstance) instChartInstance.resize();
+          if (trendChartInstance) trendChartInstance.resize();
         }, 200);
       });
+      window.addEventListener("resize", function () {
+        if (activeMainTab === "trends" && trendChartInstance) {
+          trendChartInstance.resize();
+        }
+      });
 
+      if (window.location.hash === "#trends") {
+        switchMainTab("trends");
+      }
       bootstrap();
     })();
   </script>

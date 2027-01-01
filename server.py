@@ -183,6 +183,15 @@ class MarketSummaryHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "date": resolved_date, "data": data})
             return
 
+        # 明確放行 8 檔核心指數近 10 年歷史日線靜態檔（與 GitHub Pages 雙模式共用）
+        if route == "/data/indices_history.json":
+            target = (DATA_DIR / "indices_history.json").resolve()
+            if target.exists() and target.is_file():
+                self._send_file(target, "application/json; charset=utf-8")
+                return
+            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "尚未產出 indices_history.json，請先執行 fetch_market_summary.py"})
+            return
+
         # 僅允許讀取 data/ 下的純 JSON 檔案，嚴禁存取 .env、.py、.bat 或上層目錄
         if route.startswith("/data/") and route.endswith(".json"):
             filename = route.removeprefix("/data/")

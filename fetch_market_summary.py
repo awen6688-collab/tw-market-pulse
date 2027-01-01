@@ -39,6 +39,7 @@ BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 INST_CACHE_PATH = DATA_DIR / "_inst_history.json"
 VIX_CACHE_PATH = DATA_DIR / "_vix_history.json"
+INDICES_HISTORY_PATH = DATA_DIR / "indices_history.json"
 TAIPEI_TZ = timezone(timedelta(hours=8))
 WEEKDAY_MAP = {0: "一", 1: "二", 2: "三", 3: "四", 4: "五", 5: "六", 6: "日"}
 
@@ -83,13 +84,16 @@ def _load_env() -> None:
             load_dotenv(candidate, override=False)
 
 
-def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+def _atomic_write_json(path: Path, payload: dict[str, Any], compact: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
     tmp_path = Path(tmp_name)
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
-            json.dump(payload, fh, ensure_ascii=False, indent=2)
+            if compact:
+                json.dump(payload, fh, ensure_ascii=False, separators=(",", ":"))
+            else:
+                json.dump(payload, fh, ensure_ascii=False, indent=2)
             fh.flush()
             os.fsync(fh.fileno())
         os.replace(tmp_path, path)
@@ -1664,6 +1668,406 @@ def fetch_international_and_macro(session: requests.Session) -> tuple[dict[str, 
 
 
 # ==============================================================================
+# 3D. 全球與台股 8 大核心指數近 10 年歷史日線抓取與增量更新模組
+# ==============================================================================
+
+INDEX_HISTORY_SPECS: list[dict[str, Any]] = [
+    {"symbol": "^TWII", "name": "台灣加權", "full_name": "台灣加權指數", "region": "台股", "color": "#38BDF8", "decimals": 2, "source": "yahoo"},
+    {"symbol": "^TWOII", "name": "台灣櫃買", "full_name": "台灣櫃買指數", "region": "台股", "color": "#FB7185", "decimals": 2, "source": "tpex"},
+    {"symbol": "^GSPC", "name": "標普 500", "full_name": "標普 500 指數", "region": "美股", "color": "#FBBF24", "decimals": 2, "source": "yahoo"},
+    {"symbol": "^IXIC", "name": "那斯達克", "full_name": "那斯達克綜合指數", "region": "美股", "color": "#A78BFA", "decimals": 2, "source": "yahoo"},
+    {"symbol": "^SOX", "name": "費城半導體", "full_name": "費城半導體指數", "region": "美股", "color": "#34D399", "decimals": 2, "source": "yahoo"},
+    {"symbol": "^KS11", "name": "韓國 KOSPI", "full_name": "韓國 KOSPI 指數", "region": "亞股", "color": "#F97316", "decimals": 2, "source": "yahoo"},
+    {"symbol": "^N225", "name": "日經 225", "full_name": "日經 225 指數", "region": "亞股", "color": "#2DD4BF", "decimals": 2, "source": "yahoo"},
+    {"symbol": "000300.SS", "name": "滬深 300", "full_name": "滬深 300 指數", "region": "亞股", "color": "#E879F9", "decimals": 2, "source": "csi300"},
+]
+
+
+def _round_ohlc_val(val: Any, decimals: int = 2) -> float | int | None:
+    if val is None:
+        return None
+    try:
+        num = float(val)
+    except (TypeError, ValueError):
+        return None
+    if num != num or num <= 0:  # 過濾 NaN 與非正異常值
+        return None
+    rounded = round(num, decimals)
+    if rounded == int(rounded):
+        return int(rounded)
+    return rounded
+
+
+def _fetch_yahoo_history_series(
+    session: requests.Session,
+    symbol: str,
+    start_date: str,
+    incremental: bool = False,
+    decimals: int = 2,
+) -> tuple[dict[str, list[float | int]], str]:
+    """抓取 Yahoo Finance 歷史日線高低收盤（失敗時自動退回 yfinance）。"""
+    rows: dict[str, list[float | int]] = {}
+    source_used = "YahooFinance"
+    rng = "1mo" if incremental else "10y"
+
+    # 1. 優先使用 Yahoo Chart API 公開端點
+    try:
+        encoded = requests.utils.quote(symbol, safe="")
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{encoded}?range={rng}&interval=1d"
+        data = _http_get_json(session, url, timeout=15, retries=1)
+        result_list = (data or {}).get("chart", {}).get("result") or []
+        if result_list:
+            res = result_list[0]
+            timestamps = res.get("timestamp") or []
+            quote = ((res.get("indicators") or {}).get("quote") or [{}])[0]
+            highs = quote.get("high") or []
+            lows = quote.get("low") or []
+            closes = quote.get("close") or []
+            for ts, h, l, c in zip(timestamps, highs, lows, closes):
+                rc = _round_ohlc_val(c, decimals)
+                if rc is None:
+                    continue
+                rh = _round_ohlc_val(h, decimals)
+                rl = _round_ohlc_val(l, decimals)
+                if rh is None:
+                    rh = rc
+                if rl is None:
+                    rl = rc
+                iso_d = datetime.fromtimestamp(ts, TAIPEI_TZ).strftime("%Y-%m-%d")
+                if iso_d >= start_date:
+                    rows[iso_d] = [rh, rl, rc]
+            if rows:
+                return rows, source_used
+    except Exception as exc:
+        print(f"  [提示] Yahoo Chart API ({symbol}) 歷史資料抓取失敗，改試 yfinance：{exc}")
+
+    # 2. yfinance 備援
+    try:
+        import yfinance as yf
+
+        period = "1mo" if incremental else "10y"
+        hist = yf.Ticker(symbol).history(period=period, interval="1d", auto_adjust=False)
+        if hist is not None and not hist.empty and "Close" in hist:
+            for idx, r in hist.iterrows():
+                rc = _round_ohlc_val(r.get("Close"), decimals)
+                if rc is None:
+                    continue
+                rh = _round_ohlc_val(r.get("High"), decimals)
+                rl = _round_ohlc_val(r.get("Low"), decimals)
+                if rh is None:
+                    rh = rc
+                if rl is None:
+                    rl = rc
+                iso_d = idx.strftime("%Y-%m-%d")
+                if iso_d >= start_date:
+                    rows[iso_d] = [rh, rl, rc]
+            if rows:
+                return rows, "yfinance"
+    except Exception as exc:
+        print(f"  [提示] yfinance ({symbol}) 歷史備援失敗：{exc}")
+
+    return rows, source_used
+
+
+def _fetch_tpex_history_series(
+    session: requests.Session,
+    start_date: str,
+    end_dt: date,
+    decimals: int = 2,
+) -> tuple[dict[str, list[float | int]], str]:
+    """抓取台灣櫃買指數（^TWOII）歷史日線：優先 FinMind TPEx，備援 TPEx 官方月報。"""
+    rows: dict[str, list[float | int]] = {}
+
+    # 1. FinMind 公開資料集（免金鑰一次取得 10 年完整高低收盤）
+    try:
+        params: dict[str, str] = {
+            "dataset": "TaiwanStockPrice",
+            "data_id": "TPEx",
+            "start_date": start_date,
+        }
+        fm_token = os.getenv("FINMIND_API_TOKEN", "").strip()
+        if fm_token:
+            params["token"] = fm_token
+        data = _http_get_json(session, "https://api.finmindtrade.com/api/v4/data", params=params, timeout=20, retries=1)
+        items = (data or {}).get("data") or []
+        for item in items:
+            iso_d = str(item.get("date", "")).strip()
+            rc = _round_ohlc_val(item.get("close"), decimals)
+            if not iso_d or rc is None or iso_d < start_date:
+                continue
+            rh = _round_ohlc_val(item.get("max"), decimals) or rc
+            rl = _round_ohlc_val(item.get("min"), decimals) or rc
+            rows[iso_d] = [rh, rl, rc]
+        if rows:
+            return rows, "FinMind-TPEx"
+    except Exception as exc:
+        print(f"  [提示] FinMind TPEx 歷史資料抓取失敗，改試 TPEx 官方月報：{exc}")
+
+    # 2. TPEx 官方 indexInfo/inx 月報備援（增量模式通常僅需近 1~2 個月）
+    try:
+        start_dt = datetime.strptime(start_date, "%Y-%m-%d").date()
+        cur = date(start_dt.year, start_dt.month, 1)
+        end_m = date(end_dt.year, end_dt.month, 1)
+        months: list[date] = []
+        while cur <= end_m and len(months) < 6:
+            months.append(cur)
+            if cur.month == 12:
+                cur = date(cur.year + 1, 1, 1)
+            else:
+                cur = date(cur.year, cur.month + 1, 1)
+        if not months:
+            months = [end_m]
+        for m in months:
+            data = _http_get_json(
+                session,
+                "https://www.tpex.org.tw/www/zh-tw/indexInfo/inx",
+                {"date": m.strftime("%Y/%m/%d"), "response": "json"},
+                timeout=15,
+                retries=1,
+            )
+            for table in (data or {}).get("tables") or []:
+                for row in table.get("data") or []:
+                    if len(row) < 5:
+                        continue
+                    raw_d = str(row[0]).strip().replace("-", "/")
+                    iso_d = raw_d.replace("/", "-") if (len(raw_d) == 10 and raw_d[:4].isdigit()) else _roc_to_iso(raw_d)
+                    if not iso_d or iso_d < start_date:
+                        continue
+                    rh = _round_ohlc_val(_parse_float(row[2]), decimals)
+                    rl = _round_ohlc_val(_parse_float(row[3]), decimals)
+                    rc = _round_ohlc_val(_parse_float(row[4]), decimals)
+                    if rc is not None:
+                        rows[iso_d] = [rh or rc, rl or rc, rc]
+            time.sleep(0.15)
+        if rows:
+            return rows, "TPEx-Official"
+    except Exception as exc:
+        print(f"  [提示] TPEx 官方月報備援失敗：{exc}")
+
+    return rows, "TPEx-Fallback"
+
+
+def _fetch_csi300_history_series(
+    session: requests.Session,
+    start_date: str,
+    incremental: bool = False,
+    decimals: int = 2,
+) -> tuple[dict[str, list[float | int]], str]:
+    """抓取滬深 300（000300.SS）歷史日線：優先騰訊財經分段日 K（穩定免限流），備援東方財富與 Yahoo。"""
+    rows: dict[str, list[float | int]] = {}
+
+    # 1. 騰訊財經公開日 K 線（單次上限 640 筆，依 2 年區間分段抓取可取得完整 10 年且極為穩定）
+    try:
+        start_dt = datetime.strptime(start_date, "%Y-%m-%d").date()
+        end_dt = datetime.now(TAIPEI_TZ).date() + timedelta(days=2)
+        windows: list[tuple[str, str]] = []
+        cur = start_dt
+        while cur <= end_dt:
+            nxt = min(end_dt, date(cur.year + 2, cur.month, min(cur.day, 28)))
+            windows.append((cur.strftime("%Y-%m-%d"), nxt.strftime("%Y-%m-%d")))
+            if nxt >= end_dt:
+                break
+            cur = nxt + timedelta(days=1)
+        for w_start, w_end in windows:
+            url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh000300,day,{w_start},{w_end},640,"
+            resp = session.get(url, headers={"Accept": "application/json"}, timeout=15)
+            resp.raise_for_status()
+            payload = resp.json()
+            day_rows = ((payload.get("data") or {}).get("sh000300") or {}).get("day") or []
+            for item in day_rows:
+                # 格式：[日期, 開盤, 收盤, 最高, 最低, 成交量]
+                if not isinstance(item, list) or len(item) < 5:
+                    continue
+                iso_d = str(item[0]).strip()
+                rc = _round_ohlc_val(item[2], decimals)
+                if not iso_d or rc is None or iso_d < start_date:
+                    continue
+                rh = _round_ohlc_val(item[3], decimals) or rc
+                rl = _round_ohlc_val(item[4], decimals) or rc
+                rows[iso_d] = [rh, rl, rc]
+            time.sleep(0.1)
+        if rows:
+            return rows, "Tencent-CSI300"
+    except Exception as exc:
+        print(f"  [提示] 騰訊財經滬深 300 歷史資料抓取失敗，改試東方財富備援：{exc}")
+
+    # 2. 東方財富公開日 K 線備援
+    try:
+        beg = start_date.replace("-", "")
+        url = "https://push2his.eastmoney.com/api/qt/stock/kline/get"
+        params = {
+            "secid": "1.000300",
+            "fields1": "f1,f2,f3,f4,f5,f6",
+            "fields2": "f51,f52,f53,f54,f55",
+            "klt": "101",
+            "fqt": "0",
+            "beg": beg,
+            "end": "20500101",
+        }
+        resp = session.get(
+            url,
+            params=params,
+            headers={"Accept": "application/json", "Referer": "https://quote.eastmoney.com/"},
+            timeout=15,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        klines = ((data or {}).get("data") or {}).get("klines") or []
+        for line in klines:
+            # 格式：日期,開盤,收盤,最高,最低
+            parts = str(line).split(",")
+            if len(parts) < 5:
+                continue
+            iso_d = parts[0].strip()
+            rc = _round_ohlc_val(parts[2], decimals)
+            if not iso_d or rc is None or iso_d < start_date:
+                continue
+            rh = _round_ohlc_val(parts[3], decimals) or rc
+            rl = _round_ohlc_val(parts[4], decimals) or rc
+            rows[iso_d] = [rh, rl, rc]
+        if rows:
+            return rows, "Eastmoney-CSI300"
+    except Exception as exc:
+        print(f"  [提示] 東方財富滬深 300 歷史資料抓取失敗，改試 Yahoo 備援：{exc}")
+
+    # 3. Yahoo Chart API / yfinance 備援（至少可補齊最新收盤快照）
+    return _fetch_yahoo_history_series(session, "000300.SS", start_date, incremental=incremental, decimals=decimals)
+
+
+def _load_existing_indices_map() -> dict[str, dict[str, list[float | int]]]:
+    """讀取既有 data/indices_history.json，還原為 {symbol: {date: [h, l, c]}}。"""
+    result: dict[str, dict[str, list[float | int]]] = {}
+    if not INDICES_HISTORY_PATH.exists():
+        return result
+    try:
+        payload = json.loads(INDICES_HISTORY_PATH.read_text(encoding="utf-8"))
+        shared_dates = payload.get("dates") or []
+        for entry in payload.get("indices") or []:
+            sym = entry.get("symbol")
+            if not sym:
+                continue
+            hs = entry.get("h") or []
+            ls = entry.get("l") or []
+            cs = entry.get("c") or []
+            date_map: dict[str, list[float | int]] = {}
+            for iso_d, h, l, c in zip(shared_dates, hs, ls, cs):
+                if c is None:
+                    continue
+                date_map[iso_d] = [h if h is not None else c, l if l is not None else c, c]
+            result[sym] = date_map
+    except Exception as exc:
+        print(f"[提示] 讀取既有 indices_history.json 失敗，將重新建立：{exc}")
+    return result
+
+
+def update_indices_history(
+    session: requests.Session,
+    end_dt: date,
+    force_rebuild: bool = False,
+) -> Path | None:
+    """抓取並增量更新 8 檔核心指數近 10 年歷史日線至 data/indices_history.json（精簡版）。"""
+    cutoff_date = (end_dt - timedelta(days=3660)).strftime("%Y-%m-%d")
+    existing_map = {} if force_rebuild else _load_existing_indices_map()
+    merged_by_sym: dict[str, dict[str, list[float | int]]] = {}
+    source_by_sym: dict[str, str] = {}
+
+    print("正在更新 8 檔核心指數近 10 年歷史日線（data/indices_history.json）...")
+    for spec in INDEX_HISTORY_SPECS:
+        sym = spec["symbol"]
+        name = spec["name"]
+        dec = int(spec["decimals"])
+        prev_rows = dict(existing_map.get(sym, {}))
+        # 移除超過 10 年前的舊資料
+        prev_rows = {d: v for d, v in prev_rows.items() if d >= cutoff_date}
+        incremental = len(prev_rows) >= 200 and not force_rebuild
+        if incremental:
+            latest_existing = max(prev_rows.keys())
+            fetch_start_dt = max(
+                datetime.strptime(cutoff_date, "%Y-%m-%d").date(),
+                datetime.strptime(latest_existing, "%Y-%m-%d").date() - timedelta(days=10),
+            )
+            fetch_start = fetch_start_dt.strftime("%Y-%m-%d")
+        else:
+            fetch_start = cutoff_date
+
+        src_type = spec["source"]
+        if src_type == "tpex":
+            new_rows, src_label = _fetch_tpex_history_series(session, fetch_start, end_dt, decimals=dec)
+        elif src_type == "csi300":
+            new_rows, src_label = _fetch_csi300_history_series(session, fetch_start, incremental=incremental, decimals=dec)
+        else:
+            new_rows, src_label = _fetch_yahoo_history_series(session, sym, fetch_start, incremental=incremental, decimals=dec)
+
+        prev_rows.update(new_rows)
+        # 若為增量更新且舊檔中無來源紀錄，保留合理標籤
+        merged_by_sym[sym] = prev_rows
+        source_by_sym[sym] = src_label if new_rows else "cached"
+        mode_tag = "增量" if incremental else "全量10Y"
+        latest_d = max(prev_rows.keys()) if prev_rows else "-"
+        print(f"  ↳ {name} ({sym}) [{mode_tag}/{source_by_sym[sym]}]: 新增/覆蓋 {len(new_rows)} 筆，合計 {len(prev_rows)} 筆（最新 {latest_d}）")
+        time.sleep(0.1)
+
+    # 聯集排序日期，若全空則不覆蓋
+    all_dates_set: set[str] = set()
+    for dmap in merged_by_sym.values():
+        all_dates_set.update(dmap.keys())
+    if not all_dates_set:
+        print("[警告] 無法取得任何指數歷史日線，略過寫入 indices_history.json。")
+        return None
+
+    shared_dates = sorted(d for d in all_dates_set if d >= cutoff_date)
+    indices_payload: list[dict[str, Any]] = []
+    for spec in INDEX_HISTORY_SPECS:
+        sym = spec["symbol"]
+        dmap = merged_by_sym.get(sym, {})
+        hs: list[float | int | None] = []
+        ls: list[float | int | None] = []
+        cs: list[float | int | None] = []
+        valid_count = 0
+        latest_d = None
+        for d in shared_dates:
+            val = dmap.get(d)
+            if val is None:
+                hs.append(None)
+                ls.append(None)
+                cs.append(None)
+            else:
+                hs.append(val[0])
+                ls.append(val[1])
+                cs.append(val[2])
+                valid_count += 1
+                latest_d = d
+        indices_payload.append(
+            {
+                "symbol": sym,
+                "name": spec["name"],
+                "full_name": spec["full_name"],
+                "region": spec["region"],
+                "color": spec["color"],
+                "decimals": spec["decimals"],
+                "source": source_by_sym.get(sym, ""),
+                "count": valid_count,
+                "latest_date": latest_d,
+                "h": hs,
+                "l": ls,
+                "c": cs,
+            }
+        )
+
+    out_payload: dict[str, Any] = {
+        "schema_version": "1.0",
+        "updated_at": datetime.now(TAIPEI_TZ).strftime("%Y-%m-%d %H:%M TST"),
+        "years": 10,
+        "dates": shared_dates,
+        "indices": indices_payload,
+    }
+    _atomic_write_json(INDICES_HISTORY_PATH, out_payload, compact=True)
+    size_kb = INDICES_HISTORY_PATH.stat().st_size / 1024.0
+    print(f"[完成] 已輸出 {INDICES_HISTORY_PATH.name}（聯集交易日 {len(shared_dates)} 天，檔案大小 {size_kb:.1f} KB）")
+    return INDICES_HISTORY_PATH
+
+
+# ==============================================================================
 # 4. AI 盤後核心摘要生成（Gemini API + 本地規則降級備援）
 # ==============================================================================
 
@@ -2045,6 +2449,8 @@ def main() -> int:
     parser.add_argument("--date", help="指定交易日 YYYY-MM-DD（遇休市自動採用最近前交易日）")
     parser.add_argument("--skip-ai", action="store_true", help="跳過 Gemini API，使用本地規則摘要")
     parser.add_argument("--backfill", type=int, default=1, help="抓取最近 N 個交易日（預設 1，最多 10）")
+    parser.add_argument("--skip-indices", action="store_true", help="跳過更新 8 檔核心指數近 10 年歷史日線")
+    parser.add_argument("--rebuild-indices", action="store_true", help="強制重抓 8 檔核心指數完整近 10 年歷史日線")
     args = parser.parse_args()
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -2078,6 +2484,13 @@ def main() -> int:
         )
         if len(target_dates) > 1:
             time.sleep(0.5)
+
+    # 同步增量更新 8 檔核心指數近 10 年歷史日線（供 PWA「歷年趨勢與比較」分頁使用）
+    if not args.skip_indices:
+        try:
+            update_indices_history(session, end_dt=end_dt, force_rebuild=args.rebuild_indices)
+        except Exception as exc:
+            print(f"[警告] 更新指數歷史日線時發生錯誤（不影響今日盤後總結產出）：{exc}")
 
     return 0
 

@@ -5,13 +5,14 @@
  * 3. 圖示、manifest 與 CDN 圖表資源採「快取優先並背景更新（Stale-While-Revalidate）」。
  */
 
-const CACHE_NAME = "tw-market-pulse-v3.0";
+const CACHE_NAME = "tw-market-pulse-v3.2";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon-192.png",
-  "./icon-512.png"
+  "./icon-512.png",
+  "./data/indices_history.json"
 ];
 
 self.addEventListener("install", (event) => {
