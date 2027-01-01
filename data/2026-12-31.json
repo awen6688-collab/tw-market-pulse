@@ -2,7 +2,7 @@
   "schema_version": "2.0",
   "date": "2026-12-31",
   "weekday": "四",
-  "updated_at": "2027-01-01 11:24 TST",
+  "updated_at": "2027-01-01 23:59 TST",
   "data_sources": [
     "TWSE",
     "TPEx",
@@ -92,17 +92,17 @@
   "options": {
     "data_date": "2026-12-31",
     "put_call_ratio": {
-      "data_date": "2026-12-31",
-      "oi_ratio_pct": 54.12,
-      "delta_oi_ratio_pct": 8.28,
-      "vol_ratio_pct": 101.25,
-      "put_oi": 47788,
-      "call_oi": 88293,
-      "note": "明顯偏空"
+      "data_date": null,
+      "oi_ratio_pct": null,
+      "delta_oi_ratio_pct": null,
+      "vol_ratio_pct": null,
+      "put_oi": null,
+      "call_oi": null,
+      "note": ""
     },
     "txo_institutional": {
       "data_date": "2026-12-31",
-      "source": "TAIFEX+FinMind",
+      "source": "FinMind",
       "foreign": {
         "name": "外資及陸資",
         "net_oi": 11279,
@@ -135,21 +135,9 @@
       }
     },
     "max_oi": {
-      "data_date": "2026-12-31",
-      "weekly": {
-        "contract": "202701W1",
-        "call_strike": 38000,
-        "call_oi": 3305,
-        "put_strike": 35500,
-        "put_oi": 2706
-      },
-      "monthly": {
-        "contract": "202701",
-        "call_strike": 42000,
-        "call_oi": 1818,
-        "put_strike": 30600,
-        "put_oi": 1568
-      }
+      "data_date": null,
+      "weekly": null,
+      "monthly": null
     },
     "vix": {
       "close": null,
@@ -159,7 +147,7 @@
     }
   },
   "international": {
-    "updated_at": "2027-01-01 11:24 TST",
+    "updated_at": "2027-01-01 23:59 TST",
     "us_spot": [
       {
         "symbol": "^GSPC",
@@ -191,16 +179,16 @@
         "symbol": "NQ=F",
         "name": "小那斯達克期貨",
         "price": 27471.0,
-        "change": -348.25,
-        "change_pct": -1.25,
+        "change": -22.25,
+        "change_pct": -0.08,
         "trade_date": "2026-12-31"
       },
       {
         "symbol": "ES=F",
         "name": "E-mini 標普 500 期貨",
         "price": 7306.0,
-        "change": -85.5,
-        "change_pct": -1.16,
+        "change": -9.5,
+        "change_pct": -0.13,
         "trade_date": "2026-12-31"
       }
     ],
@@ -232,7 +220,7 @@
     ]
   },
   "macro": {
-    "updated_at": "2027-01-01 11:24 TST",
+    "updated_at": "2027-01-01 23:59 TST",
     "items": [
       {
         "symbol": "TWD=X",
@@ -280,8 +268,8 @@
         "unit": "美元",
         "decimals": 2,
         "price": 80.64,
-        "change": 4.28,
-        "change_pct": 5.61,
+        "change": -0.23,
+        "change_pct": -0.28,
         "trade_date": "2026-12-31"
       },
       {
@@ -290,8 +278,8 @@
         "unit": "美元",
         "decimals": 1,
         "price": 3588.9,
-        "change": 55.3,
-        "change_pct": 1.56,
+        "change": -7.8,
+        "change_pct": -0.22,
         "trade_date": "2026-12-31"
       }
     ]
@@ -350,21 +338,21 @@
       }
     ],
     "electronics_ratio_pct": 74.4,
-    "top_note": "資訊服務類指數強勢大漲 6.17%，帶動電器電纜與通信網路等族群吸引資金進駐。",
-    "bottom_note": "塑膠類指數重挫 5.28% 成為盤面弱勢焦點，油電燃氣與塑膠化工等族群同步陷入拉回整理。"
+    "top_note": "資訊服務類指數強勢大漲 6.17%，帶動整體科技與網通類股資金動能回溫。",
+    "bottom_note": "塑膠類指數重挫 5.28%，表現相對弱勢並拖累相關傳產油電族群表現。"
   },
   "ai_summary": {
     "source": "gemini",
     "model": "gemini-3.5-flash-lite",
     "takeaways": [
-      "加權指數終場下跌 240.64 點至 38835.27 點，跌幅 0.62%，成交值縮至 5500.6 億元，較月均量減少 22.3%，上市櫃整體家數呈現上漲 1053 家、下跌 696 家。",
-      "三大法人合計賣超 199.35 億元，其中外資及陸資賣超 214.71 億元且呈連 2 賣，投信轉賣 3.95 億元，自營商則買超 19.31 億元呈現連 3 買。",
-      "期貨與選擇權籌碼方面，外資台指期淨空單部位為 102910 口並有空單回補，選擇權 Put/Call Ratio 較前日上升 8.28% 至 54.12%，整體結構顯示明顯偏空。"
+      "台股加權指數終場下跌 240.64 點，收在 38835.27 點，跌幅 0.62%，成交量 5500.6 億元，較月均量明顯縮減，電子比重為 74.4%。",
+      "三大法人合計賣超 199.35 億元，其中外資現貨賣超 214.71 億元，台指期外資淨空單為 102910 口，自營商選擇權加碼多單。",
+      "上市櫃市場整體上漲家數 1053 家、下跌 696 家，漲停家數 24 家，上漲家數大於下跌家數，盤面廣度表現維持穩健。"
     ],
     "watchlist": [
-      "留意選擇權最大 OI 表現，週合約 Call 落在 38000 點、Put 落在 35500 點，月合約 Call 落在 42000 點、Put 落在 30600 點的支撐壓力區間變化。",
-      "追蹤國際美股與期貨動向，包含標普 500 下跌 0.9%、那斯達克下跌 0.96%、費城半導體下跌 1.6%，以及小那斯達克期貨與標普期貨的最新走勢。",
-      "關注總經與避險指標風向，美元指數報 107.45，10 年期美債殖利率上升至 5.2%，美股恐慌指數 VIX 上升 5.17% 至 17.69，並同步觀察美元兌新台幣與黃金期貨動向。"
+      "追蹤台指期與選擇權籌碼變化，觀察外資在台指期淨空單 102910 口以及選擇權法人多空部位的後續調整動向。",
+      "留意美股四大指數與期貨表現，包含標普 500、那斯達克與費城半導體指數在先前交易日的拉回走勢與後續連動。",
+      "觀察總經與避險指標，包含美元指數 107.45、美國 10 年期公債殖利率 5.2% 以及美股恐慌指數 VIX 17.69 的變動風向。"
     ]
   }
 }
