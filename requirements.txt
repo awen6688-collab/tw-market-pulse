@@ -1,0 +1,8 @@
+# 每日盤後大盤總結 — Python 依賴套件清單
+# 安裝指令：pip install -r requirements.txt
+
+requests>=2.31.0
+python-dotenv>=1.0.0
+google-genai>=1.0.0
+pydantic>=2.7.0
+yfinance>=0.2.40

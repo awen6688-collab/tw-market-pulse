@@ -1,0 +1,70 @@
+name: 每日盤後大盤總結自動更新與推播
+
+on:
+  # 週一至週五台灣時間 15:30（UTC 07:30）自動執行
+  # 若希望等三大法人與期交所資料更完整，可改為 '0 9 * * 1-5'（台灣時間 17:00）
+  schedule:
+    - cron: '30 7 * * 1-5'
+  # 支援於 GitHub 網頁 Actions 分頁手動一鍵觸發測試
+  workflow_dispatch:
+
+# 需要 contents: write 權限，才能將每日更新後的公開 data/ JSON commit 並 push 回倉庫，觸發 GitHub Pages 更新
+permissions:
+  contents: write
+
+# 避免重複觸發互相覆蓋
+concurrency:
+  group: daily-market-summary
+  cancel-in-progress: false
+
+jobs:
+  fetch-notify-and-publish:
+    name: 更新盤後公開數據、推播並同步 Pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      TZ: Asia/Taipei
+      PYTHONUNBUFFERED: "1"
+      NOTIFY_TEST_MODE: "false"
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: ${{ secrets.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+      LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+
+    steps:
+      - name: 取得專案程式碼與歷史公開資料
+        uses: actions/checkout@v4
+
+      - name: 設定 Python 3.12 環境
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: requirements.txt
+
+      - name: 安裝依賴套件
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: (a) 抓取最新台股盤後公開數據並生成 AI 摘要
+        run: python fetch_market_summary.py
+
+      - name: (b) 發送純大盤摘要推播至 LINE / Telegram
+        run: python notifier.py
+
+      - name: (c) 自動提交更新後的 data/ 並推送回倉庫（觸發 GitHub Pages 更新）
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "今日 data/ 無新變化，略過 commit。"
+          else
+            git commit -m "chore(data): 自動更新 $(date +%Y-%m-%d) 台股盤後公開數據"
+            git pull --rebase origin main || true
+            git push origin HEAD:main
+          fi

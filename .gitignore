@@ -1,0 +1,46 @@
+# ==============================================================
+# 每日盤後大盤總結 (TW Market Pulse) — Git 忽略清單
+# 最高安全原則：絕不將本機金鑰、憑證、捷徑或暫存檔上傳至 GitHub
+# 說明：data/*.json 為純公開市場統計數據，需提交至倉庫供 GitHub Pages 靜態讀取
+# ==============================================================
+
+# --- 敏感設定與金鑰憑證（絕對禁止上傳）---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*secret*
+*secrets*
+*credential*
+*credentials*
+*token*
+
+# --- Python 虛擬環境與快取 ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# --- 每日輸出暫存檔（保留公開 JSON 供 GitHub Pages 顯示）---
+data/*.tmp
+data/.*.tmp
+!data/.gitkeep
+
+# --- Windows 本機捷徑、系統檔與 Office 暫存檔 ---
+*.lnk
+*.url
+Thumbs.db
+desktop.ini
+.DS_Store
+~$*.docx
+~$*.xlsx
+*.log
+*.tmp
+*.bak

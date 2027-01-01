@@ -1,0 +1,370 @@
+{
+  "schema_version": "2.0",
+  "date": "2026-12-31",
+  "weekday": "四",
+  "updated_at": "2027-01-01 11:24 TST",
+  "data_sources": [
+    "TWSE",
+    "TPEx",
+    "TAIFEX",
+    "FinMind",
+    "YahooFinance"
+  ],
+  "taiex": {
+    "close": 38835.27,
+    "change": -240.64,
+    "change_pct": -0.62,
+    "open": 38903.94,
+    "high": 39039.16,
+    "low": 38490.02
+  },
+  "otc": {
+    "close": 302.22,
+    "change": 2.26,
+    "change_pct": 0.75,
+    "high": 304.45,
+    "low": 297.03
+  },
+  "volume": {
+    "twse_billion": 5500.6,
+    "twse_ma20_billion": 7081.92,
+    "vs_ma20_pct": -22.3,
+    "tpex_billion": 1592.52
+  },
+  "breadth": {
+    "scope": "上市＋上櫃",
+    "up": 1053,
+    "flat": 183,
+    "down": 696,
+    "limit_up": 24,
+    "limit_down": 0,
+    "ad_ratio": 1.51,
+    "twse_up": 554,
+    "twse_down": 412,
+    "tpex_up": 499,
+    "tpex_down": 284
+  },
+  "institutional": {
+    "total_billion": -199.35,
+    "five_day_days": 5,
+    "items": [
+      {
+        "key": "foreign",
+        "name": "外資及陸資",
+        "today_billion": -214.71,
+        "five_day_billion": 115.38,
+        "streak": "連 2 賣"
+      },
+      {
+        "key": "trust",
+        "name": "投信",
+        "today_billion": -3.95,
+        "five_day_billion": 72.42,
+        "streak": "轉賣"
+      },
+      {
+        "key": "dealer",
+        "name": "自營商 (合計)",
+        "today_billion": 19.31,
+        "five_day_billion": 171.2,
+        "streak": "連 3 買"
+      }
+    ]
+  },
+  "futures": {
+    "data_date": "2026-12-31",
+    "tx_foreign": {
+      "net_oi": -102910,
+      "delta_oi": 1642,
+      "note": "空單回補"
+    },
+    "tx_trust": {
+      "net_oi": 100317,
+      "delta_oi": -354,
+      "note": "多單減碼"
+    },
+    "mtx_retail_ratio": {
+      "ratio_pct": null,
+      "delta_pct": null,
+      "note": ""
+    }
+  },
+  "options": {
+    "data_date": "2026-12-31",
+    "put_call_ratio": {
+      "data_date": "2026-12-31",
+      "oi_ratio_pct": 54.12,
+      "delta_oi_ratio_pct": 8.28,
+      "vol_ratio_pct": 101.25,
+      "put_oi": 47788,
+      "call_oi": 88293,
+      "note": "明顯偏空"
+    },
+    "txo_institutional": {
+      "data_date": "2026-12-31",
+      "source": "TAIFEX+FinMind",
+      "foreign": {
+        "name": "外資及陸資",
+        "net_oi": 11279,
+        "delta_oi": -1670,
+        "net_value_billion": 5.54,
+        "delta_value_billion": -2.65,
+        "call_net_oi": 11709,
+        "put_net_oi": 430,
+        "note": "多單減碼"
+      },
+      "trust": {
+        "name": "投信",
+        "net_oi": -23042,
+        "delta_oi": 5,
+        "net_value_billion": -12.2,
+        "delta_value_billion": 4.05,
+        "call_net_oi": -22868,
+        "put_net_oi": 174,
+        "note": "空單回補"
+      },
+      "dealer": {
+        "name": "自營商",
+        "net_oi": 6046,
+        "delta_oi": 646,
+        "net_value_billion": 3.7,
+        "delta_value_billion": -1.22,
+        "call_net_oi": 6340,
+        "put_net_oi": 294,
+        "note": "多單加碼"
+      }
+    },
+    "max_oi": {
+      "data_date": "2026-12-31",
+      "weekly": {
+        "contract": "202701W1",
+        "call_strike": 38000,
+        "call_oi": 3305,
+        "put_strike": 35500,
+        "put_oi": 2706
+      },
+      "monthly": {
+        "contract": "202701",
+        "call_strike": 42000,
+        "call_oi": 1818,
+        "put_strike": 30600,
+        "put_oi": 1568
+      }
+    },
+    "vix": {
+      "close": null,
+      "delta": null,
+      "data_date": null,
+      "note": "官方網頁目前限制程式直連 (HTTP 403)"
+    }
+  },
+  "international": {
+    "updated_at": "2027-01-01 11:24 TST",
+    "us_spot": [
+      {
+        "symbol": "^GSPC",
+        "name": "標普 500",
+        "price": 7265.61,
+        "change": -65.83,
+        "change_pct": -0.9,
+        "trade_date": "2026-12-31"
+      },
+      {
+        "symbol": "^IXIC",
+        "name": "那斯達克",
+        "price": 24493.17,
+        "change": -236.65,
+        "change_pct": -0.96,
+        "trade_date": "2026-12-31"
+      },
+      {
+        "symbol": "^SOX",
+        "name": "費城半導體",
+        "price": 9339.92,
+        "change": -151.43,
+        "change_pct": -1.6,
+        "trade_date": "2026-12-31"
+      }
+    ],
+    "us_futures": [
+      {
+        "symbol": "NQ=F",
+        "name": "小那斯達克期貨",
+        "price": 27471.0,
+        "change": -348.25,
+        "change_pct": -1.25,
+        "trade_date": "2026-12-31"
+      },
+      {
+        "symbol": "ES=F",
+        "name": "E-mini 標普 500 期貨",
+        "price": 7306.0,
+        "change": -85.5,
+        "change_pct": -1.16,
+        "trade_date": "2026-12-31"
+      }
+    ],
+    "asia": [
+      {
+        "symbol": "^KS11",
+        "name": "韓國 KOSPI",
+        "price": 5177.8,
+        "change": -60.64,
+        "change_pct": -1.16,
+        "trade_date": "2026-12-30"
+      },
+      {
+        "symbol": "^N225",
+        "name": "日經 225",
+        "price": 61060.46,
+        "change": 304.65,
+        "change_pct": 0.5,
+        "trade_date": "2026-12-30"
+      },
+      {
+        "symbol": "000300.SS",
+        "name": "滬深 300",
+        "price": 3985.8,
+        "change": 35.28,
+        "change_pct": 0.89,
+        "trade_date": "2026-12-31"
+      }
+    ]
+  },
+  "macro": {
+    "updated_at": "2027-01-01 11:24 TST",
+    "items": [
+      {
+        "symbol": "TWD=X",
+        "name": "美元兌新台幣",
+        "unit": "元",
+        "decimals": 3,
+        "price": 33.114,
+        "change": 0.047,
+        "change_pct": 0.14,
+        "trade_date": "2026-12-31"
+      },
+      {
+        "symbol": "DX-Y.NYB",
+        "name": "美元指數",
+        "unit": "",
+        "decimals": 2,
+        "price": 107.45,
+        "change": 0.45,
+        "change_pct": 0.42,
+        "trade_date": "2026-12-31"
+      },
+      {
+        "symbol": "^TNX",
+        "name": "美國 10 年期公債殖利率",
+        "unit": "%",
+        "decimals": 3,
+        "price": 5.2,
+        "change": 0.144,
+        "change_pct": 2.85,
+        "trade_date": "2026-12-31"
+      },
+      {
+        "symbol": "^VIX",
+        "name": "美股恐慌指數 (VIX)",
+        "unit": "",
+        "decimals": 2,
+        "price": 17.69,
+        "change": 0.87,
+        "change_pct": 5.17,
+        "trade_date": "2026-12-31"
+      },
+      {
+        "symbol": "CL=F",
+        "name": "西德州原油期貨",
+        "unit": "美元",
+        "decimals": 2,
+        "price": 80.64,
+        "change": 4.28,
+        "change_pct": 5.61,
+        "trade_date": "2026-12-31"
+      },
+      {
+        "symbol": "GC=F",
+        "name": "黃金期貨",
+        "unit": "美元",
+        "decimals": 1,
+        "price": 3588.9,
+        "change": 55.3,
+        "change_pct": 1.56,
+        "trade_date": "2026-12-31"
+      }
+    ]
+  },
+  "sectors": {
+    "top": [
+      {
+        "name": "資訊服務",
+        "full_name": "資訊服務類指數",
+        "close": 330.68,
+        "change_pct": 6.17
+      },
+      {
+        "name": "電器電纜",
+        "full_name": "電器電纜類指數",
+        "close": 89.67,
+        "change_pct": 3.27
+      },
+      {
+        "name": "通信網路",
+        "full_name": "通信網路類指數",
+        "close": 246.22,
+        "change_pct": 2.88
+      },
+      {
+        "name": "居家生活",
+        "full_name": "居家生活類指數",
+        "close": 98.13,
+        "change_pct": 2.78
+      }
+    ],
+    "bottom": [
+      {
+        "name": "塑膠",
+        "full_name": "塑膠類指數",
+        "close": 314.77,
+        "change_pct": -5.28
+      },
+      {
+        "name": "油電燃氣",
+        "full_name": "油電燃氣類指數",
+        "close": 106.89,
+        "change_pct": -2.91
+      },
+      {
+        "name": "塑膠化工",
+        "full_name": "塑膠化工類指數",
+        "close": 994.23,
+        "change_pct": -2.44
+      },
+      {
+        "name": "電子通路",
+        "full_name": "電子通路類指數",
+        "close": 312.71,
+        "change_pct": -1.36
+      }
+    ],
+    "electronics_ratio_pct": 74.4,
+    "top_note": "資訊服務類指數強勢大漲 6.17%，帶動電器電纜與通信網路等族群吸引資金進駐。",
+    "bottom_note": "塑膠類指數重挫 5.28% 成為盤面弱勢焦點，油電燃氣與塑膠化工等族群同步陷入拉回整理。"
+  },
+  "ai_summary": {
+    "source": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "takeaways": [
+      "加權指數終場下跌 240.64 點至 38835.27 點，跌幅 0.62%，成交值縮至 5500.6 億元，較月均量減少 22.3%，上市櫃整體家數呈現上漲 1053 家、下跌 696 家。",
+      "三大法人合計賣超 199.35 億元，其中外資及陸資賣超 214.71 億元且呈連 2 賣，投信轉賣 3.95 億元，自營商則買超 19.31 億元呈現連 3 買。",
+      "期貨與選擇權籌碼方面，外資台指期淨空單部位為 102910 口並有空單回補，選擇權 Put/Call Ratio 較前日上升 8.28% 至 54.12%，整體結構顯示明顯偏空。"
+    ],
+    "watchlist": [
+      "留意選擇權最大 OI 表現，週合約 Call 落在 38000 點、Put 落在 35500 點，月合約 Call 落在 42000 點、Put 落在 30600 點的支撐壓力區間變化。",
+      "追蹤國際美股與期貨動向，包含標普 500 下跌 0.9%、那斯達克下跌 0.96%、費城半導體下跌 1.6%，以及小那斯達克期貨與標普期貨的最新走勢。",
+      "關注總經與避險指標風向，美元指數報 107.45，10 年期美債殖利率上升至 5.2%，美股恐慌指數 VIX 上升 5.17% 至 17.69，並同步觀察美元兌新台幣與黃金期貨動向。"
+    ]
+  }
+}
